@@ -1,0 +1,57 @@
+# Configuração do Supabase
+
+Passos feitos no painel do Supabase (https://supabase.com/dashboard), uma vez por projeto.
+
+## 1. Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` na raiz do projeto e preencha:
+
+| Variável | Onde encontrar |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings > Data API > Project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings > API Keys > Publishable key (`sb_publishable_...`) |
+| `SUPABASE_SECRET_KEY` | Project Settings > API Keys > Secret key (`sb_secret_...`). Só servidor. |
+| `DATABASE_URL` | Botão **Connect** > Transaction pooler (porta 6543). Troque `[YOUR-PASSWORD]` pela senha do banco. |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em desenvolvimento |
+
+`SUPABASE_SECRET_KEY` e `DATABASE_URL` só são usadas a partir da Spec 03 e da Spec 05. Sem as duas primeiras variáveis o app não abre, porque o proxy precisa delas em toda página.
+
+## 2. Authentication > Sign In / Providers > Email
+
+- **Confirm email**: ligado em produção (critério de aceite da Spec 02). Em desenvolvimento pode ficar desligado para não esbarrar no limite de e-mails: o cadastro entra direto no painel.
+- **Minimum password length**: 8, igual à validação do formulário.
+
+## 3. Authentication > URL Configuration
+
+- **Site URL**: `http://localhost:3000` (em produção, o domínio real).
+- **Redirect URLs**: adicione `http://localhost:3000/**`.
+
+## 4. Authentication > Emails > Templates
+
+Os links precisam passar por `/auth/confirm` com `token_hash`. O link padrão (`{{ .ConfirmationURL }}`) não funciona com este app. Troque o link de cada template:
+
+**Confirm signup**
+
+```html
+<h2>Confirme seu e-mail</h2>
+<p>Clique no link para ativar sua conta no ImobiPro:</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/painel">Confirmar e-mail</a></p>
+```
+
+**Reset password**
+
+```html
+<h2>Criar nova senha</h2>
+<p>Clique no link para criar uma nova senha no ImobiPro:</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/redefinir-senha">Criar nova senha</a></p>
+```
+
+Os templates **Invite user** e **Magic link** são configurados na Spec 05.
+
+## 5. Limite de e-mails
+
+O serviço de e-mail nativo do Supabase envia poucos e-mails por hora e serve só para testes. Antes do lançamento, configure um SMTP próprio (ex.: Resend) em Authentication > Emails > SMTP Settings.
+
+## 6. Arquivos SQL
+
+Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md`).
