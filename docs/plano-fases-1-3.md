@@ -209,10 +209,10 @@ Vitrine pública, CRM, contratos, dashboard, relatórios, notificações, planos
 
 Quando aprovado, este plano é copiado para `docs/plano-fases-1-3.md`, no repositório. Lá marco cada item assim que seus critérios de aceite forem validados.
 
-- [ ] **Fase 1 — Base do produto e autenticação**
+- [x] **Fase 1 — Base do produto e autenticação**
   - [x] Spec 01 — Base visual e navegação
   - [x] Spec 02 — Cadastro, login e recuperação de acesso (pendente: religar "Confirm email" antes da produção)
-  - [ ] Spec 03 — Perfil do corretor e isolamento
+  - [x] Spec 03 — Perfil do corretor e isolamento (teste de acesso cruzado entre carteiras repetido na Spec 04, quando houver dados)
 - [ ] **Fase 2 — Proprietários e portal**
   - [ ] Spec 04 — Cadastro e gestão de proprietários
   - [ ] Spec 05 — Convite e portal do proprietário

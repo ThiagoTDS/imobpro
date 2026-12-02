@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneSchema } from "@/lib/validators";
 
 const email = z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido."));
 
@@ -6,12 +7,6 @@ const password = z
   .string()
   .min(8, "A senha precisa ter pelo menos 8 caracteres.")
   .max(72, "A senha pode ter no máximo 72 caracteres.");
-
-/** Telefone brasileiro com DDD: guarda só os dígitos (10 ou 11). */
-export const phoneSchema = z
-  .string()
-  .transform((value) => value.replace(/\D/g, ""))
-  .refine((digits) => digits.length === 10 || digits.length === 11, "Informe o telefone com DDD.");
 
 export const signUpSchema = z
   .object({

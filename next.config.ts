@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // O log de Server Functions no `next dev` imprime os argumentos, incluindo senhas dos formulários de auth.
+  logging: { serverFunctions: false },
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

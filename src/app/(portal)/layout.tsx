@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
-import { UserMenu, UserMenuSkeleton } from "@/components/user-menu";
+import { AuthUserMenu, UserMenuSkeleton } from "@/components/user-menu";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,7 +9,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-8">
           <Logo href="/portal" className="shrink-0 text-primary" />
           <Suspense fallback={<UserMenuSkeleton className="max-w-56" />}>
-            <UserMenu className="max-w-64" />
+            <AuthUserMenu className="max-w-64" />
           </Suspense>
         </div>
       </header>

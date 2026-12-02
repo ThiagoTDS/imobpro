@@ -55,3 +55,18 @@ O serviço de e-mail nativo do Supabase envia poucos e-mails por hora e serve s�
 ## 6. Arquivos SQL
 
 Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md`).
+
+### Contas criadas antes do `0002_brokers.sql`
+
+O trigger só cria o corretor para cadastros feitos **depois** que o `0002` foi executado. Se uma conta de corretor foi criada antes, ela entra no painel e é mandada para o portal. Para corrigir, rode uma vez no SQL Editor (pode repetir sem efeito colateral):
+
+```sql
+insert into public.brokers (id, full_name, phone)
+select
+  u.id,
+  left(coalesce(nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''), split_part(u.email, '@', 1)), 120),
+  nullif(substring(regexp_replace(coalesce(u.raw_user_meta_data ->> 'phone', ''), '[^0-9]', '', 'g') from '^[0-9]{10,11}$'), '')
+from auth.users u
+where u.raw_user_meta_data ->> 'signup_as' = 'broker'
+on conflict (id) do nothing;
+```
