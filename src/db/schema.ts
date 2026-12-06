@@ -23,3 +23,23 @@ export const brokers = pgTable("brokers", {
 });
 
 export type Broker = typeof brokers.$inferSelect;
+
+/** supabase/0003_owners.sql (+ 0009) */
+export const owners = pgTable("owners", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  brokerId: uuid("broker_id")
+    .notNull()
+    .references(() => brokers.id),
+  name: text("name").notNull(),
+  /** CPF (11) ou CNPJ (14, pode ser alfanumérico), sem pontuação. */
+  document: text("document"),
+  email: text("email"),
+  phone: text("phone"),
+  notes: text("notes"),
+  /** Conta do portal (Spec 05). */
+  userId: uuid("user_id"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type Owner = typeof owners.$inferSelect;

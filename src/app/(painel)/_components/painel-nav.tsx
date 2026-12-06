@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2Icon, HouseIcon, MenuIcon, UserRoundIcon, UsersIcon } from "lucide-react";
@@ -17,13 +17,24 @@ const NAV_ITEMS = [
   { href: "/painel/perfil", label: "Perfil", icon: UserRoundIcon },
 ];
 
+/** Item ativo depende da URL: fica atrás de Suspense; o fallback é o mesmo menu sem destaque. */
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<NavList pathname={null} onNavigate={onNavigate} />}>
+      <ActiveNavList onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
 
+function ActiveNavList({ onNavigate }: { onNavigate?: () => void }) {
+  return <NavList pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
   return (
     <nav aria-label="Navegação do painel" className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const isActive = href === "/painel" ? pathname === href : pathname.startsWith(href);
+        const isActive = href === "/painel" ? pathname === href : Boolean(pathname?.startsWith(href));
         return (
           <Link
             key={href}
