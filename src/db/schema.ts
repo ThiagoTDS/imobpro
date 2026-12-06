@@ -1,4 +1,17 @@
-import { integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  char,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { COMMERCIAL_STATUS_VALUES, PROPERTY_TYPE_VALUES, PURPOSE_VALUES } from "@/lib/property-options";
 
 /*
  * Espelho manual dos arquivos em supabase/*.sql, que são a fonte da verdade.
@@ -57,3 +70,46 @@ export const ownerInvites = pgTable("owner_invites", {
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** supabase/0005_properties.sql */
+export const propertyTypeEnum = pgEnum("property_type", PROPERTY_TYPE_VALUES);
+export const propertyPurposeEnum = pgEnum("property_purpose", PURPOSE_VALUES);
+export const commercialStatusEnum = pgEnum("commercial_status", COMMERCIAL_STATUS_VALUES);
+
+// numeric volta como string ("500000.00"): ver src/lib/money.ts.
+const money = (name: string) => numeric(name, { precision: 14, scale: 2 });
+
+export const properties = pgTable("properties", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  brokerId: uuid("broker_id")
+    .notNull()
+    .references(() => brokers.id),
+  /** Vazio no insert: o trigger set_property_code gera IMV-NNNN. */
+  code: text("code").notNull(),
+  title: text("title").notNull(),
+  type: propertyTypeEnum("type").notNull(),
+  description: text("description"),
+  purpose: propertyPurposeEnum("purpose").notNull(),
+  salePrice: money("sale_price"),
+  rentPrice: money("rent_price"),
+  condoFee: money("condo_fee"),
+  iptu: money("iptu"),
+  patrimonialValue: money("patrimonial_value"),
+  state: char("state", { length: 2 }).notNull(),
+  city: text("city").notNull(),
+  neighborhood: text("neighborhood").notNull(),
+  address: text("address"),
+  areaM2: numeric("area_m2", { precision: 10, scale: 2 }),
+  bedrooms: smallint("bedrooms"),
+  bathrooms: smallint("bathrooms"),
+  parkingSpaces: smallint("parking_spaces"),
+  furnished: boolean("furnished").notNull().default(false),
+  features: text("features").array().notNull().default(sql`'{}'`),
+  saleStatus: commercialStatusEnum("sale_status"),
+  rentStatus: commercialStatusEnum("rent_status"),
+  isPublished: boolean("is_published").notNull().default(false),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type Property = typeof properties.$inferSelect;
