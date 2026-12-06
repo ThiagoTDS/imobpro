@@ -46,7 +46,24 @@ Os links precisam passar por `/auth/confirm` com `token_hash`. O link padrão (`
 <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/redefinir-senha">Criar nova senha</a></p>
 ```
 
-Os templates **Invite user** e **Magic link** são configurados na Spec 05.
+**Invite user** (convite do portal para quem ainda não tem conta; Spec 05)
+
+```html
+<h2>Você foi convidado para o ImobiPro</h2>
+<p>Seu corretor convidou você para consultar os seus imóveis no portal do proprietário. O portal é só de consulta.</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite">Aceitar convite e criar senha</a></p>
+<p>O link vale por 7 dias.</p>
+```
+
+**Magic link** (convite do portal para quem já tem conta no ImobiPro; Spec 05)
+
+```html
+<h2>Convite para o portal do proprietário</h2>
+<p>Seu corretor convidou você para consultar os seus imóveis no ImobiPro.</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=magiclink">Aceitar convite</a></p>
+```
+
+Nos dois, o `{{ .RedirectTo }}` já traz `/convite/aceitar?token=...`, por isso o link continua com `&`. Se o `RedirectTo` não estiver liberado em **Redirect URLs** (item 3), o Supabase troca pelo Site URL e o link quebra.
 
 ## 5. Limite de e-mails
 

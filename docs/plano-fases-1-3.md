@@ -216,7 +216,7 @@ Quando aprovado, este plano é copiado para `docs/plano-fases-1-3.md`, no reposi
   - [x] Spec 03 — Perfil do corretor e isolamento (acesso cruzado entre carteiras testado na Spec 04, com duas contas)
 - [ ] **Fase 2 — Proprietários e portal**
   - [x] Spec 04 — Cadastro e gestão de proprietários (validada em 06/12 com duas contas e conferência no banco; inclui CNPJ alfanumérico, `supabase/0009`)
-  - [ ] Spec 05 — Convite e portal do proprietário
+  - [ ] Spec 05 — Convite e portal do proprietário (código pronto; envio e cancelamento de convite testados. Falta validar o aceite: o link do e-mail chega sem `token_hash`, ou seja, os templates "Invite user"/"Magic link" do Supabase ainda não estão valendo)
 - [ ] **Fase 3 — Cadastro e gestão de imóveis**
   - [ ] Spec 06 — Cadastro e edição de imóveis
   - [ ] Spec 07 — Imóveis e coproprietários

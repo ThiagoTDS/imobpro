@@ -43,3 +43,17 @@ export const owners = pgTable("owners", {
 });
 
 export type Owner = typeof owners.$inferSelect;
+
+/** supabase/0004_owner_invites.sql */
+export const ownerInvites = pgTable("owner_invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull(),
+  brokerId: uuid("broker_id").notNull(),
+  /** E-mail para onde o convite foi enviado; no aceite deve ser igual ao e-mail logado. */
+  email: text("email").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -7,8 +7,11 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ArchiveOwnerButton } from "../_components/archive-owner-button";
 import { BackToOwners } from "../_components/back-link";
+import { OwnerAccessCard } from "../_components/owner-access-card";
 import { OwnerForm } from "../_components/owner-form";
 import { getOwner } from "../data-access/get-owner";
+import { getLatestOwnerInvite } from "../data-access/get-owner-invite";
+import { getInviteStatus } from "../invite-status";
 
 export const metadata: Metadata = { title: "Proprietário" };
 
@@ -17,6 +20,7 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await getOwner(id);
   const isArchived = owner.archivedAt !== null;
+  const inviteStatus = getInviteStatus(owner.userId !== null, await getLatestOwnerInvite(owner.id));
 
   return (
     <>
@@ -43,6 +47,15 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
           notes: owner.notes,
         }}
       />
+
+      <section aria-label="Acesso ao portal" className="mt-12 max-w-2xl">
+        <OwnerAccessCard
+          ownerId={owner.id}
+          status={inviteStatus}
+          hasEmail={Boolean(owner.email)}
+          isArchived={isArchived}
+        />
+      </section>
 
       <section aria-labelledby="owner-properties" className="mt-12 max-w-2xl">
         <h2 id="owner-properties" className="mb-4 text-xl font-semibold">
