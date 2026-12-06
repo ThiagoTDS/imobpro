@@ -73,6 +73,7 @@ Cada página segue `page.tsx` + `_components/content.tsx` + `actions/` + `data-a
 | `0005_properties.sql` | 3 | Enums `property_type`, `property_purpose` (`sale`, `rent`, `both`) e `commercial_status` (`available`, `reserved`, `negotiating`, `rented`, `sold`, `inactive`). Tabela `properties` com todos os campos da seção 7.4, mais `patrimonial_value`, `features text[]`, `sale_status`, `rent_status`, `is_published` e `archived_at`. `unique(broker_id, code)` e `unique(id, broker_id)`. CHECKs de coerência (abaixo) e trigger `set_property_code`: se o código vier vazio, gera o próximo `IMV-NNNN` livre da carteira |
 | `0006_property_owners.sql` | 3 | Tabela de vínculo `(property_id, owner_id, broker_id)` com FKs compostas para garantir a mesma carteira. RLS do corretor, e políticas de leitura do proprietário em `properties` e no vínculo, via `owners.user_id = auth.uid()` |
 | `0007_property_photos.sql` | 3 | Tabela `property_photos` (`storage_path`, `position`), bucket `property-photos` (público, 10 MB, jpeg/png/webp) e RLS |
+| `0009_owners_cnpj_alfanumerico.sql` | 2 | Aceita o CNPJ alfanumérico (desde jul/2026) em bancos que rodaram a versão antiga do `0003` |
 | `0008_property_history.sql` | 3 | Enum `history_event` e tabela `property_history` (`event`, `field`, `old_value jsonb`, `new_value jsonb`, `actor_id`, `created_at`). Um trigger bloqueia `UPDATE` e `DELETE`, o que deixa o histórico imutável |
 
 **CHECKs de `properties` (Spec 09):**
@@ -209,12 +210,12 @@ Vitrine pública, CRM, contratos, dashboard, relatórios, notificações, planos
 
 Quando aprovado, este plano é copiado para `docs/plano-fases-1-3.md`, no repositório. Lá marco cada item assim que seus critérios de aceite forem validados.
 
-- [ ] **Fase 1 — Base do produto e autenticação**
+- [x] **Fase 1 — Base do produto e autenticação**
   - [x] Spec 01 — Base visual e navegação
   - [x] Spec 02 — Cadastro, login e recuperação de acesso (pendente: religar "Confirm email" antes da produção)
-  - [ ] Spec 03 — Perfil do corretor e isolamento
+  - [x] Spec 03 — Perfil do corretor e isolamento (acesso cruzado entre carteiras testado na Spec 04, com duas contas)
 - [ ] **Fase 2 — Proprietários e portal**
-  - [ ] Spec 04 — Cadastro e gestão de proprietários
+  - [x] Spec 04 — Cadastro e gestão de proprietários (validada em 06/12 com duas contas e conferência no banco; inclui CNPJ alfanumérico, `supabase/0009`)
   - [ ] Spec 05 — Convite e portal do proprietário
 - [ ] **Fase 3 — Cadastro e gestão de imóveis**
   - [ ] Spec 06 — Cadastro e edição de imóveis

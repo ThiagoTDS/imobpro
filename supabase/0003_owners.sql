@@ -9,8 +9,9 @@ create table public.owners (
   -- restrict: apagar o corretor não pode apagar a carteira em cascata (Spec 20 decide exclusões).
   broker_id    uuid not null references public.brokers (id) on delete restrict,
   name         text not null check (char_length(name) between 1 and 160),
-  -- CPF (11) ou CNPJ (14), só dígitos. Os dígitos verificadores são validados no app.
-  document     text check (document ~ '^([0-9]{11}|[0-9]{14})$'),
+  -- CPF (11 dígitos) ou CNPJ (12 caracteres A-Z/0-9 + 2 dígitos verificadores; alfanumérico desde jul/2026),
+  -- sem pontuação e em maiúsculas. Os dígitos verificadores são validados no app.
+  document     text constraint owners_document_check check (document ~ '^([0-9]{11}|[0-9A-Z]{12}[0-9]{2})$'),
   email        text check (char_length(email) <= 254 and email ~ '^[^@\s]+@[^@\s]+$'),
   phone        text check (phone ~ '^[0-9]{10,11}$'),
   notes        text check (char_length(notes) <= 2000),

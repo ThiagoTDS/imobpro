@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
-import { UserMenu, UserMenuSkeleton } from "@/components/user-menu";
+import { BrokerUserMenu, UserMenuSkeleton } from "@/components/user-menu";
 import { MobileNav, SidebarNav } from "./_components/painel-nav";
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
-  // O menu do usuário lê a sessão: fica atrás de Suspense para o resto do layout ir no shell estático.
+  // O menu lê a sessão e exige corretor (proprietário vai para o portal).
+  // Fica atrás de Suspense para o resto do layout ir no shell estático.
   const userMenu = (
     <Suspense fallback={<UserMenuSkeleton />}>
-      <UserMenu />
+      <BrokerUserMenu />
     </Suspense>
   );
 

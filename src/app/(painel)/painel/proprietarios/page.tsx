@@ -1,20 +1,38 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { UsersIcon } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
+import Link from "next/link";
+import { PlusIcon } from "lucide-react";
+import { PageSkeleton } from "@/components/loading-skeleton";
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { OwnerFilters } from "./_components/owner-filters";
+import { OwnerList } from "./_components/owner-list";
 
 export const metadata: Metadata = { title: "Proprietários" };
 
-// shortcut: tela provisória da Spec 01, substituída pela listagem real na Spec 04.
-export default function ProprietariosPage() {
+export default function ProprietariosPage({ searchParams }: PageProps<"/painel/proprietarios">) {
   return (
     <>
-      <PageHeader title="Proprietários" description="As pessoas donas dos imóveis da sua carteira." />
-      <EmptyState
-        icon={UsersIcon}
-        title="Nenhum proprietário cadastrado"
-        description="O cadastro de proprietários chega na próxima etapa do ImobiPro."
+      <PageHeader
+        title="Proprietários"
+        description="As pessoas donas dos imóveis da sua carteira."
+        actions={
+          <Button asChild>
+            <Link href="/painel/proprietarios/novo">
+              <PlusIcon aria-hidden="true" />
+              Cadastrar proprietário
+            </Link>
+          </Button>
+        }
       />
+      {/* Filtros e lista dependem da URL e da sessão: cada um atrás do seu Suspense. */}
+      <Suspense fallback={<Skeleton className="mb-6 h-10 w-full" />}>
+        <OwnerFilters />
+      </Suspense>
+      <Suspense fallback={<PageSkeleton rows={5} />}>
+        <OwnerList searchParams={searchParams} />
+      </Suspense>
     </>
   );
 }
