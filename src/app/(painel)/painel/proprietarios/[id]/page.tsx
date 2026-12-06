@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Building2Icon } from "lucide-react";
+import Link from "next/link";
+import { Building2Icon, ChevronRightIcon } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageSkeleton } from "@/components/loading-skeleton";
 import { PageHeader } from "@/components/page-header";
@@ -11,6 +12,7 @@ import { OwnerAccessCard } from "../_components/owner-access-card";
 import { OwnerForm } from "../_components/owner-form";
 import { getOwner } from "../data-access/get-owner";
 import { getLatestOwnerInvite } from "../data-access/get-owner-invite";
+import { getOwnerProperties } from "../data-access/get-owner-properties";
 import { getInviteStatus } from "../invite-status";
 
 export const metadata: Metadata = { title: "Proprietário" };
@@ -20,7 +22,11 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await getOwner(id);
   const isArchived = owner.archivedAt !== null;
-  const inviteStatus = getInviteStatus(owner.userId !== null, await getLatestOwnerInvite(owner.id));
+  const [latestInvite, ownerProperties] = await Promise.all([
+    getLatestOwnerInvite(owner.id),
+    getOwnerProperties(owner.id),
+  ]);
+  const inviteStatus = getInviteStatus(owner.userId !== null, latestInvite);
 
   return (
     <>
@@ -61,12 +67,36 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="owner-properties" className="mb-4 text-xl font-semibold">
           Imóveis vinculados
         </h2>
-        {/* shortcut: estado vazio fixo até a Spec 07 (vínculos imóvel-proprietário). */}
-        <EmptyState
-          icon={Building2Icon}
-          title="Nenhum imóvel vinculado"
-          description="Os imóveis deste proprietário aparecem aqui quando você os vincular no cadastro do imóvel."
-        />
+        {ownerProperties.length === 0 ? (
+          <EmptyState
+            icon={Building2Icon}
+            title="Nenhum imóvel vinculado"
+            description="Os imóveis deste proprietário aparecem aqui quando você os vincular na página do imóvel."
+          />
+        ) : (
+          <ul className="divide-y rounded-lg border bg-card">
+            {ownerProperties.map((property) => (
+              <li key={property.id}>
+                <Link
+                  href={`/painel/imoveis/${property.id}`}
+                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                >
+                  <Badge variant="outline" className="shrink-0 font-mono tabular-nums">
+                    {property.code}
+                  </Badge>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{property.title}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {property.neighborhood}, {property.city}
+                      {property.archivedAt && " (arquivado)"}
+                    </span>
+                  </span>
+                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );

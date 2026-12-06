@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatBrl } from "@/lib/money";
 import { PROPERTY_TYPE_LABELS } from "@/lib/property-options";
 import { listProperties, type PropertyListItem } from "../data-access/list-properties";
-import { StatusBadge } from "./status-badge";
+import { StatusBadge } from "@/components/status-badge";
 
 type PropertyListProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

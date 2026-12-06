@@ -6,6 +6,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -113,3 +114,15 @@ export const properties = pgTable("properties", {
 });
 
 export type Property = typeof properties.$inferSelect;
+
+/** supabase/0006_property_owners.sql: vínculo N:N, sempre dentro da mesma carteira (FKs compostas). */
+export const propertyOwners = pgTable(
+  "property_owners",
+  {
+    propertyId: uuid("property_id").notNull(),
+    ownerId: uuid("owner_id").notNull(),
+    brokerId: uuid("broker_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.propertyId, table.ownerId] })],
+);

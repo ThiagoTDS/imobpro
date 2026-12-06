@@ -219,7 +219,7 @@ Quando aprovado, este plano é copiado para `docs/plano-fases-1-3.md`, no reposi
   - [ ] Spec 05 — Convite e portal do proprietário (código pronto; envio e cancelamento de convite testados. Falta validar o aceite: o link do e-mail chega sem `token_hash`, ou seja, os templates "Invite user"/"Magic link" do Supabase ainda não estão valendo)
 - [ ] **Fase 3 — Cadastro e gestão de imóveis**
   - [x] Spec 06 — Cadastro e edição de imóveis (validada em 06/12 no navegador e no banco: cadastro com código automático, validações, edição com código manual, filtros, arquivamento, 404 e celular. Não exercitados no navegador, só nos testes do schema e no banco: troca de finalidade e código duplicado)
-  - [ ] Spec 07 — Imóveis e coproprietários
+  - [x] Spec 07 — Imóveis e coproprietários (validada em 06/12: dois proprietários num imóvel, os dois sentidos do vínculo, desvínculo sem apagar registros, banco conferido. O portal com imóveis vinculados depende do aceite da Spec 05 e não foi visto por um proprietário real; o bloqueio do portal para quem não é proprietário foi testado)
   - [ ] Spec 08 — Galeria e armazenamento de imagens
   - [ ] Spec 09 — Finalidade e status independentes
   - [ ] Spec 10 — Histórico de movimentações
