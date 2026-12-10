@@ -3,7 +3,8 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { brokers, properties, propertyOwners } from "@/db/schema";
+import { brokers, properties, propertyOwners, propertyPhotos } from "@/db/schema";
+import { photoPublicUrl } from "@/lib/property-photos";
 import { getOwnerAccess } from "@/lib/session";
 
 /**
@@ -66,3 +67,13 @@ export async function getPortalProperty(id: string) {
 }
 
 export type PortalProperty = Awaited<ReturnType<typeof listPortalProperties>>[number];
+
+/** Fotos de um imóvel do portal. Só chame depois de getPortalProperty, que confere o vínculo. */
+export async function getPortalPropertyPhotos(propertyId: string) {
+  const rows = await db
+    .select({ id: propertyPhotos.id, storagePath: propertyPhotos.storagePath })
+    .from(propertyPhotos)
+    .where(eq(propertyPhotos.propertyId, propertyId))
+    .orderBy(asc(propertyPhotos.position));
+  return rows.map((row) => ({ id: row.id, url: photoPublicUrl(row.storagePath) }));
+}

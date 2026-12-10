@@ -220,6 +220,6 @@ Quando aprovado, este plano é copiado para `docs/plano-fases-1-3.md`, no reposi
 - [ ] **Fase 3 — Cadastro e gestão de imóveis**
   - [x] Spec 06 — Cadastro e edição de imóveis (validada em 06/12 no navegador e no banco: cadastro com código automático, validações, edição com código manual, filtros, arquivamento, 404 e celular. Não exercitados no navegador, só nos testes do schema e no banco: troca de finalidade e código duplicado)
   - [x] Spec 07 — Imóveis e coproprietários (validada em 06/12: dois proprietários num imóvel, os dois sentidos do vínculo, desvínculo sem apagar registros, banco conferido. O portal com imóveis vinculados depende do aceite da Spec 05 e não foi visto por um proprietário real; o bloqueio do portal para quem não é proprietário foi testado)
-  - [ ] Spec 08 — Galeria e armazenamento de imagens
+  - [x] Spec 08 — Galeria e armazenamento de imagens (validada em 10/12 no navegador, no banco e no Storage: envio de 3 fotos com recusa de GIF, destaque, ordem, remoção com confirmação, celular, bloqueio de upload anônimo e de imóvel de outra carteira. Limite de 20 fotos coberto só pelo código e testes. Fotos no portal dependem do aceite da Spec 05)
   - [ ] Spec 09 — Finalidade e status independentes
   - [ ] Spec 10 — Histórico de movimentações

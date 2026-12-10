@@ -126,3 +126,13 @@ export const propertyOwners = pgTable(
   },
   (table) => [primaryKey({ columns: [table.propertyId, table.ownerId] })],
 );
+
+/** supabase/0007_property_photos.sql. position 0 = foto de destaque (capa). */
+export const propertyPhotos = pgTable("property_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  propertyId: uuid("property_id").notNull(),
+  brokerId: uuid("broker_id").notNull(),
+  storagePath: text("storage_path").notNull().unique(),
+  position: integer("position").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

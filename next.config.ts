@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // O log de Server Functions no `next dev` imprime os argumentos, incluindo senhas dos formulários de auth.
   logging: { serverFunctions: false },
+  // next/image só otimiza fotos do bucket público de imóveis do projeto Supabase (Spec 08).
+  images: {
+    remotePatterns: process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? [new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/property-photos/**`)]
+      : [],
+  },
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

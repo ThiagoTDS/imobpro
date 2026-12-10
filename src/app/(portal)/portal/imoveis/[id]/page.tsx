@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 import { PageSkeleton } from "@/components/loading-skeleton";
@@ -7,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { formatBrl } from "@/lib/money";
 import { FEATURE_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/property-options";
-import { getPortalProperty } from "../../data-access/portal-properties";
+import { getPortalProperty, getPortalPropertyPhotos } from "../../data-access/portal-properties";
 
 export const metadata: Metadata = { title: "Imóvel" };
 
@@ -17,6 +18,7 @@ const numberFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }
 async function PortalPropertyDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const property = await getPortalProperty(id);
+  const photos = await getPortalPropertyPhotos(property.id);
 
   const facts = [
     ["Tipo", PROPERTY_TYPE_LABELS[property.type]],
@@ -35,6 +37,28 @@ async function PortalPropertyDetail({ params }: { params: Promise<{ id: string }
         title={property.title}
         description={`Código ${property.code}. Corretor responsável: ${property.brokerName}.`}
       />
+
+      {photos.length > 0 && (
+        <section aria-label="Fotos" className="mb-8">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.map((photo, index) => (
+              <li
+                key={photo.id}
+                className={`relative aspect-[4/3] overflow-hidden rounded-md bg-muted ${index === 0 ? "col-span-2 sm:row-span-2" : ""}`}
+              >
+                <Image
+                  src={photo.url}
+                  alt={`Foto ${index + 1} de ${property.title}`}
+                  fill
+                  sizes={index === 0 ? "(min-width: 640px) 66vw, 100vw" : "(min-width: 640px) 33vw, 50vw"}
+                  className="object-cover"
+                  priority={index === 0}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-label="Venda e aluguel" className="mb-8 grid gap-4 sm:grid-cols-2">
         {property.saleStatus && (
