@@ -6,12 +6,29 @@ import { z } from "zod";
 import { db, getUniqueViolation } from "@/db";
 import { properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
+import { diffPropertyChanges } from "@/lib/property-history";
 import { requireBroker } from "@/lib/session";
+import { recordHistory } from "../record-history";
 import { DUPLICATE_CODE_ERROR, propertyIdSchema, propertySchema, toPropertyRow, type PropertyInput } from "../schema";
 
 const NOT_FOUND: ActionResult = { success: false, message: "Imóvel não encontrado." };
 
+/** Interrompe a transação quando o imóvel não é da carteira (desfaz tudo, inclusive o histórico). */
+class PropertyNotFoundError extends Error {}
+
+/** Colunas que o histórico compara (Spec 10). */
+const trackedColumns = {
+  purpose: properties.purpose,
+  salePrice: properties.salePrice,
+  rentPrice: properties.rentPrice,
+  patrimonialValue: properties.patrimonialValue,
+  saleStatus: properties.saleStatus,
+  rentStatus: properties.rentStatus,
+  isPublished: properties.isPublished,
+};
+
 function handleSaveError(error: unknown, action: string): ActionResult {
+  if (error instanceof PropertyNotFoundError) return NOT_FOUND;
   if (getUniqueViolation(error) === "properties_broker_id_code_key") {
     return { success: false, errors: DUPLICATE_CODE_ERROR };
   }
@@ -28,11 +45,15 @@ export async function createProperty(input: PropertyInput): Promise<ActionResult
   }
 
   try {
-    // Código vazio: o trigger set_property_code gera o próximo IMV-NNNN livre da carteira.
-    const [created] = await db
-      .insert(properties)
-      .values({ ...toPropertyRow(validation.data), code: validation.data.code, brokerId: broker.id })
-      .returning({ id: properties.id, code: properties.code });
+    const created = await db.transaction(async (tx) => {
+      // Código vazio: o trigger set_property_code gera o próximo IMV-NNNN livre da carteira.
+      const [row] = await tx
+        .insert(properties)
+        .values({ ...toPropertyRow(validation.data), code: validation.data.code, brokerId: broker.id })
+        .returning({ id: properties.id, code: properties.code });
+      await recordHistory(tx, broker, row.id, [{ event: "created", newValue: { code: row.code } }]);
+      return row;
+    });
 
     return { success: true, message: `Imóvel ${created.code} cadastrado.`, id: created.id };
   } catch (error) {
@@ -49,15 +70,26 @@ export async function updateProperty(id: string, input: PropertyInput): Promise<
     return { success: false, errors: z.flattenError(validation.error).fieldErrors };
   }
 
-  try {
-    const updated = await db
-      .update(properties)
-      // Código em branco na edição mantém o atual (o trigger só gera código no cadastro).
-      .set({ ...toPropertyRow(validation.data), ...(validation.data.code ? { code: validation.data.code } : {}) })
-      .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)))
-      .returning({ id: properties.id });
+  const row = toPropertyRow(validation.data);
 
-    if (updated.length === 0) return NOT_FOUND;
+  try {
+    await db.transaction(async (tx) => {
+      // for update: duas edições simultâneas não geram histórico com o "antes" errado.
+      const [before] = await tx
+        .select(trackedColumns)
+        .from(properties)
+        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)))
+        .for("update");
+      if (!before) throw new PropertyNotFoundError();
+
+      await tx
+        .update(properties)
+        // Código em branco na edição mantém o atual (o trigger só gera código no cadastro).
+        .set({ ...row, ...(validation.data.code ? { code: validation.data.code } : {}) })
+        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)));
+
+      await recordHistory(tx, broker, id, diffPropertyChanges(before, row));
+    });
   } catch (error) {
     return handleSaveError(error, "updateProperty");
   }
@@ -71,13 +103,25 @@ export async function setPropertyArchived(id: string, archived: boolean): Promis
   const { broker } = await requireBroker();
   if (!propertyIdSchema.safeParse(id).success || typeof archived !== "boolean") return NOT_FOUND;
 
-  const updated = await db
-    .update(properties)
-    .set({ archivedAt: archived ? new Date() : null })
-    .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)))
-    .returning({ id: properties.id });
+  try {
+    await db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ archivedAt: properties.archivedAt })
+        .from(properties)
+        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)))
+        .for("update");
+      if (!current) throw new PropertyNotFoundError();
+      if ((current.archivedAt !== null) === archived) return; // já está assim: sem evento repetido
 
-  if (updated.length === 0) return NOT_FOUND;
+      await tx
+        .update(properties)
+        .set({ archivedAt: archived ? new Date() : null })
+        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)));
+      await recordHistory(tx, broker, id, [{ event: archived ? "archived" : "unarchived" }]);
+    });
+  } catch (error) {
+    return handleSaveError(error, "setPropertyArchived");
+  }
 
   refresh();
   return { success: true, message: archived ? "Imóvel arquivado." : "Imóvel reativado." };

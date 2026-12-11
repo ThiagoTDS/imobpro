@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   char,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -136,3 +138,33 @@ export const propertyPhotos = pgTable("property_photos", {
   position: integer("position").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** supabase/0008_property_history.sql: somente inclusão (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
+export const historyEventEnum = pgEnum("history_event", [
+  "created",
+  "price_changed",
+  "status_changed",
+  "purpose_changed",
+  "owner_linked",
+  "owner_unlinked",
+  "published",
+  "unpublished",
+  "archived",
+  "unarchived",
+  "contract_generated",
+]);
+
+export const propertyHistory = pgTable("property_history", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  propertyId: uuid("property_id").notNull(),
+  brokerId: uuid("broker_id").notNull(),
+  event: historyEventEnum("event").notNull(),
+  field: text("field"),
+  oldValue: jsonb("old_value"),
+  newValue: jsonb("new_value"),
+  actorId: uuid("actor_id").notNull(),
+  actorName: text("actor_name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type HistoryEvent = (typeof historyEventEnum.enumValues)[number];

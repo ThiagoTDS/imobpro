@@ -5,12 +5,14 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ArchivePropertyButton } from "../_components/archive-property-button";
 import { BackToProperties } from "../_components/back-link";
+import { HistoryTimeline } from "../_components/history-timeline";
 import { ModalityStatusCard } from "../_components/modality-status-card";
 import { PropertyForm } from "../_components/property-form";
 import { PropertyGallery } from "../_components/property-gallery";
 import { PropertyOwnersCard } from "../_components/property-owners-card";
 import { getProperty } from "../data-access/get-property";
 import { getPropertyOwners } from "../data-access/get-property-owners";
+import { getPropertyHistory } from "../data-access/get-property-history";
 import { getPropertyPhotos } from "../data-access/get-property-photos";
 
 export const metadata: Metadata = { title: "Imóvel" };
@@ -20,9 +22,10 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const property = await getProperty(id);
   const isArchived = property.archivedAt !== null;
-  const [{ linked, available }, photos] = await Promise.all([
+  const [{ linked, available }, photos, history] = await Promise.all([
     getPropertyOwners(property.id),
     getPropertyPhotos(property.id),
+    getPropertyHistory(property.id),
   ]);
 
   return (
@@ -55,6 +58,9 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
       </section>
       <section aria-label="Proprietários do imóvel" className="mb-10 max-w-3xl">
         <PropertyOwnersCard propertyId={property.id} linked={linked} available={available} />
+      </section>
+      <section aria-label="Histórico do imóvel" className="mb-10 max-w-3xl">
+        <HistoryTimeline items={history} />
       </section>
       {/* key: depois de salvar, o formulário remonta com os valores normalizados pelo servidor. */}
       <PropertyForm key={property.updatedAt.toISOString()} property={property} />
