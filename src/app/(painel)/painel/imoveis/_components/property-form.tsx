@@ -73,6 +73,11 @@ export function PropertyForm({ property, nextCode }: PropertyFormProps) {
   const [isPending, startTransition] = useTransition();
   const form = useForm({ resolver: zodResolver(propertySchema), defaultValues: toFormValues(property) });
   const purpose = useWatch({ control: form.control, name: "purpose" }) as Purpose;
+  // Spec 09: trocar a finalidade apaga a modalidade removida; avisa antes de salvar.
+  const droppedModalities = [
+    property?.saleStatus && !includesSale(purpose) ? "venda" : null,
+    property?.rentStatus && !includesRent(purpose) ? "aluguel" : null,
+  ].filter(Boolean);
 
   // O handleSubmit valida no cliente; a action recebe os valores como digitados ("890.000,00")
   // e valida de novo no servidor, por isso usamos getValues() e não os valores já transformados.
@@ -124,6 +129,11 @@ export function PropertyForm({ property, nextCode }: PropertyFormProps) {
           <FieldDescription>Venda e aluguel têm valor e status próprios e nunca são somados.</FieldDescription>
           <FieldGroup>
             <FormSelect control={form.control} name="purpose" label="Finalidade" options={PURPOSES} />
+            {droppedModalities.length > 0 && (
+              <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                Ao salvar, o valor e o status de {droppedModalities.join(" e de ")} deste imóvel serão apagados.
+              </p>
+            )}
             {includesSale(purpose) && (
               <div className="grid gap-6 sm:grid-cols-2">
                 <FormInput control={form.control} name="salePrice" label="Valor de venda (R$)" {...moneyProps} />

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ArchivePropertyButton } from "../_components/archive-property-button";
 import { BackToProperties } from "../_components/back-link";
+import { ModalityStatusCard } from "../_components/modality-status-card";
 import { PropertyForm } from "../_components/property-form";
 import { PropertyGallery } from "../_components/property-gallery";
 import { PropertyOwnersCard } from "../_components/property-owners-card";
@@ -36,6 +37,19 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
           Arquivado
         </Badge>
       )}
+      <section aria-label="Situação comercial" className="mb-6 max-w-3xl">
+        <ModalityStatusCard
+          propertyId={property.id}
+          modalities={[
+            ...(property.saleStatus
+              ? [{ modality: "sale" as const, status: property.saleStatus, price: property.salePrice }]
+              : []),
+            ...(property.rentStatus
+              ? [{ modality: "rent" as const, status: property.rentStatus, price: property.rentPrice }]
+              : []),
+          ]}
+        />
+      </section>
       <section aria-label="Fotos do imóvel" className="mb-6 max-w-3xl">
         <PropertyGallery propertyId={property.id} photos={photos} />
       </section>
