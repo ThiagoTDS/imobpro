@@ -1,34 +1,58 @@
 import Link from "next/link";
-import { Building2Icon, ChevronRightIcon, SearchXIcon } from "lucide-react";
+import { Building2Icon, ChevronRightIcon, SearchXIcon, XIcon } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatBrl } from "@/lib/money";
-import { PROPERTY_TYPE_LABELS } from "@/lib/property-options";
-import { listProperties, type PropertyListItem } from "../data-access/list-properties";
+import { parsePropertyFilters, propertyFiltersHref } from "@/lib/property-filters";
+import { PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/property-options";
+import { getFilterOwnerName, listProperties, type PropertyListItem } from "../data-access/list-properties";
 import { StatusBadge } from "@/components/status-badge";
 
 type PropertyListProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const param = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 /** Lê a sessão e os filtros da URL: renderizado dentro de Suspense. */
 export async function PropertyList({ searchParams }: PropertyListProps) {
   const params = await searchParams;
-  const filters = {
-    query: param(params.q),
-    modality: param(params.modalidade),
-    status: param(params.status),
-    archived: params.arquivados === "1",
-  };
-  const items = await listProperties(filters);
+  const filters = parsePropertyFilters(params);
+  const [items, ownerName] = await Promise.all([
+    listProperties(filters),
+    filters.ownerId ? getFilterOwnerName(filters.ownerId) : null,
+  ]);
+  const chips = [
+    filters.saleStatus && { label: `Venda: ${STATUS_LABELS[filters.saleStatus]}`, remove: { saleStatus: null } },
+    filters.rentStatus && { label: `Aluguel: ${STATUS_LABELS[filters.rentStatus]}`, remove: { rentStatus: null } },
+    filters.ownerId && { label: `Proprietário: ${ownerName ?? "não encontrado"}`, remove: { ownerId: null } },
+    filters.withPatrimonialValue && { label: "Com valor patrimonial", remove: { withPatrimonialValue: false } },
+  ].filter(Boolean) as { label: string; remove: Partial<typeof filters> }[];
+  // Filtros que só chegam por link do dashboard e dos relatórios: chips removíveis acima da lista.
+  const chipBar = chips.length > 0 && (
+    <ul className="mb-4 flex flex-wrap gap-2" aria-label="Filtros aplicados">
+      {chips.map((chip) => (
+        <li key={chip.label}>
+          <Link
+            href={propertyFiltersHref({ ...filters, ...chip.remove })}
+            replace
+            className="inline-flex items-center gap-1.5 rounded-full border bg-secondary px-3 py-1 text-sm text-secondary-foreground hover:bg-secondary/70"
+            aria-label={`Remover filtro ${chip.label}`}
+          >
+            {chip.label}
+            <XIcon className="size-3.5" aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 
   if (items.length === 0) {
-    const isFiltered = Boolean(filters.query || filters.modality || filters.status);
+    const isFiltered = Boolean(filters.query || filters.modality || filters.status || chips.length);
     if (isFiltered) {
       return (
+        <>
+        {chipBar}
         <EmptyState
           icon={SearchXIcon}
           title="Nenhum imóvel encontrado"
@@ -39,6 +63,7 @@ export async function PropertyList({ searchParams }: PropertyListProps) {
             </Button>
           }
         />
+        </>
       );
     }
     if (filters.archived) {
@@ -66,6 +91,7 @@ export async function PropertyList({ searchParams }: PropertyListProps) {
 
   return (
     <>
+      {chipBar}
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
         {items.length === 1 ? "1 imóvel" : `${items.length} imóveis`}
       </p>
