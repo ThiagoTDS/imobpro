@@ -50,7 +50,7 @@ export async function Dashboard() {
           Situação dos imóveis
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card indicator="total" label="Total de imóveis" value={String(t.total)} note="Não arquivados." srLabel={`Ver os ${plural(t.total, "imóvel", "imóveis")}`} />
+          <Card indicator="total" label="Total de imóveis" value={String(t.total)} note="Não arquivados." srLabel={`Ver ${plural(t.total, "imóvel", "imóveis")}`} />
           <Card
             indicator="available"
             label="Disponíveis"
@@ -72,21 +72,21 @@ export async function Dashboard() {
             indicator="patrimonial"
             label="Valor patrimonial cadastrado"
             value={formatBrl(t.patrimonialSum ?? "0")}
-            note={`Soma dos valores patrimoniais informados (${t.patrimonialCount} de ${t.total} imóveis). Não é receita.`}
+            note={`Soma dos valores patrimoniais informados (${t.patrimonialCount} de ${plural(t.total, "imóvel", "imóveis")}). Não é receita.`}
             srLabel={`Ver ${plural(t.patrimonialCount, "imóvel", "imóveis")} com valor patrimonial`}
           />
           <Card
             indicator="salePotential"
             label="Valor potencial de venda"
             value={formatBrl(t.salePotentialSum ?? "0")}
-            note={`Soma dos valores de venda dos ${plural(t.salePotentialCount, "imóvel disponível", "imóveis disponíveis")} para venda.`}
+            note={`Soma dos valores de venda de ${plural(t.salePotentialCount, "imóvel disponível", "imóveis disponíveis")} para venda.`}
             srLabel={`Ver ${plural(t.salePotentialCount, "imóvel disponível", "imóveis disponíveis")} para venda`}
           />
           <Card
             indicator="rentPotential"
             label="Valor potencial de aluguel (mensal)"
             value={formatBrl(t.rentPotentialSum ?? "0")}
-            note={`Soma dos aluguéis mensais dos ${plural(t.rentPotentialCount, "imóvel disponível", "imóveis disponíveis")} para aluguel. Não somado à venda.`}
+            note={`Soma dos aluguéis mensais de ${plural(t.rentPotentialCount, "imóvel disponível", "imóveis disponíveis")} para aluguel. Não somado à venda.`}
             srLabel={`Ver ${plural(t.rentPotentialCount, "imóvel disponível", "imóveis disponíveis")} para aluguel`}
           />
         </div>

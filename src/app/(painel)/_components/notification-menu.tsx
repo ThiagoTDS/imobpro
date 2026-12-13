@@ -38,7 +38,7 @@ export function NotificationMenu({ items, unread, className }: { items: MenuItem
           variant="ghost"
           size="icon"
           className={cn("relative", className)}
-          aria-label={unread > 0 ? `Notificações: ${unread} não lidas` : "Notificações"}
+          aria-label={unread > 0 ? `Notificações: ${unread} ${unread === 1 ? "não lida" : "não lidas"}` : "Notificações"}
         >
           <BellIcon className="size-5" />
           {unread > 0 && (
