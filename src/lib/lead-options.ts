@@ -36,3 +36,43 @@ export const LEAD_SOURCE_LABELS = Object.fromEntries(LEAD_SOURCES) as Record<Lea
 
 /** Quem aparece como responsável quando o registro veio do formulário público. */
 export const SHOWCASE_ACTOR_NAME = "Visitante da vitrine";
+
+type ActivityKind =
+  | "created"
+  | "contact_received"
+  | "note"
+  | "status_changed"
+  | "property_linked"
+  | "property_unlinked"
+  | "archived"
+  | "unarchived";
+
+const statusLabel = (value: string | null) => LEAD_STATUS_LABELS[value as LeadStatus] ?? value ?? "?";
+
+/** Título de cada evento da linha do tempo do interessado. O corpo (mensagem/observação) vai à parte, como texto puro. */
+export function describeLeadActivity(activity: {
+  kind: ActivityKind;
+  oldValue: string | null;
+  newValue: string | null;
+  propertyCode: string | null;
+}) {
+  const property = activity.propertyCode ?? "imóvel";
+  switch (activity.kind) {
+    case "created":
+      return activity.propertyCode ? `Cadastro, interessado no ${property}` : "Cadastro do interessado";
+    case "contact_received":
+      return `Novo contato pela vitrine (${property})`;
+    case "note":
+      return "Observação";
+    case "status_changed":
+      return `Status: ${statusLabel(activity.oldValue)} → ${statusLabel(activity.newValue)}`;
+    case "property_linked":
+      return `Imóvel ${property} vinculado`;
+    case "property_unlinked":
+      return `Imóvel ${property} desvinculado`;
+    case "archived":
+      return "Arquivado";
+    case "unarchived":
+      return "Reativado";
+  }
+}
