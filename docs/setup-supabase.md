@@ -71,7 +71,9 @@ O serviço de e-mail nativo do Supabase envia poucos e-mails por hora e serve s�
 
 ## 6. Arquivos SQL
 
-Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md`).
+Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md` e `docs/plano-fases-4-6.md`).
+
+O `0010_rls_hardening.sql` deixa a API do Supabase (publishable key) só com as leituras do corretor sobre a própria carteira: nenhuma escrita e nenhuma leitura do proprietário por ela. O app não depende dessas permissões, porque tudo passa pelo servidor. Não recrie políticas de escrita nas tabelas.
 
 ### Contas criadas antes do `0002_brokers.sql`
 
