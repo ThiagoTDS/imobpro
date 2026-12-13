@@ -439,14 +439,16 @@ Notificações por e-mail e os demais eventos (Spec 18), planos e limites (Spec 
 ## Acompanhamento das fases
 
 - [x] Fase 3 validada (Specs 06 a 10, em 10/12)
-- [ ] **Pré-requisito:** `0010_rls_hardening.sql` (escrito em 13/12 e validado num Postgres local; falta executar no Supabase e conferir pela REST com um corretor e um proprietário)
-- [ ] **Fase 4 — Vitrine pública e captação**
-  - [ ] Spec 11 — Vitrine pública exclusiva do corretor
-  - [ ] Spec 12 — Pesquisa, filtros e detalhes do imóvel
-  - [ ] Spec 13 — Contato por WhatsApp e formulário de interesse
-- [ ] **Fase 5 — CRM e contratos**
-  - [ ] Spec 14 — CRM e gestão de interessados
-  - [ ] Spec 15 — Modelos e geração de contratos em PDF
-- [ ] **Fase 6 — Gestão patrimonial e relatórios**
-  - [ ] Spec 16 — Dashboard e indicadores clicáveis
-  - [ ] Spec 17 — Relatórios gerenciais e exportações
+- [ ] **Pré-requisito:** executar `0010` a `0014` no SQL Editor, em ordem (escritos e validados num Postgres local em 13/12). Até lá o painel não abre: o código já lê `brokers.creci` (0013) e as tabelas novas.
+- [ ] **Fase 4 — Vitrine pública e captação** (implementada em 13/12; falta validar com o banco migrado)
+  - [x] Spec 11 — Vitrine pública exclusiva do corretor (`e02e8e8`)
+  - [x] Spec 12 — Pesquisa, filtros e detalhes do imóvel (`e02e8e8`)
+  - [x] Spec 13 — Contato por WhatsApp e formulário de interesse (`57d198a`; exige `RATE_LIMIT_SECRET`)
+- [ ] **Fase 5 — CRM e contratos** (implementada em 13/12; falta validar com o banco migrado)
+  - [x] Spec 14 — CRM e gestão de interessados (`f98dcdd`)
+  - [x] Spec 15 — Modelos e geração de contratos em PDF (`5f6f5c1`)
+- [ ] **Fase 6 — Gestão patrimonial e relatórios** (implementada em 13/12; falta validar com o banco migrado)
+  - [x] Spec 16 — Dashboard e indicadores clicáveis (`6357460`)
+  - [x] Spec 17 — Relatórios gerenciais e exportações (`0bc34e6`)
+
+Desvios do plano: o modelo do contrato usa a Helvetica padrão do PDF (cobre ç, ã, º) em vez de fonte embutida; os dois tipos de contrato ficam num só componente; o teste de `buildPropertyWhere` é feito sobre `matchesPropertyFilters`, o espelho em JS da mesma regra.

@@ -13,6 +13,7 @@ Copie `.env.example` para `.env.local` na raiz do projeto e preencha:
 | `SUPABASE_SECRET_KEY` | Project Settings > API Keys > Secret key (`sb_secret_...`). Só servidor. |
 | `DATABASE_URL` | Botão **Connect** > Transaction pooler (porta 6543). Troque `[YOUR-PASSWORD]` pela senha do banco. |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em desenvolvimento |
+| `RATE_LIMIT_SECRET` | Segredo do limite de envios do formulário público (Spec 13), com pelo menos 32 caracteres. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Só servidor. |
 
 `SUPABASE_SECRET_KEY` e `DATABASE_URL` só são usadas a partir da Spec 03 e da Spec 05. Sem as duas primeiras variáveis o app não abre, porque o proxy precisa delas em toda página.
 
