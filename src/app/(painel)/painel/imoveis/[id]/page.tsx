@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageSkeleton } from "@/components/loading-skeleton";
 import { PageHeader } from "@/components/page-header";
+import Link from "next/link";
+import { FileTextIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ArchivePropertyButton } from "../_components/archive-property-button";
 import { BackToProperties } from "../_components/back-link";
 import { HistoryTimeline } from "../_components/history-timeline";
@@ -36,7 +39,19 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
       <PageHeader
         title={property.title}
         description={isArchived ? "Arquivado: não aparece na lista principal." : `Código ${property.code}`}
-        actions={<ArchivePropertyButton propertyId={property.id} isArchived={isArchived} />}
+        actions={
+          <>
+            {!isArchived && (
+              <Button asChild variant="outline">
+                <Link href={`/painel/contratos/novo?imovel=${property.id}`}>
+                  <FileTextIcon aria-hidden="true" />
+                  Gerar contrato
+                </Link>
+              </Button>
+            )}
+            <ArchivePropertyButton propertyId={property.id} isArchived={isArchived} />
+          </>
+        }
       />
       {isArchived && (
         <Badge variant="secondary" className="-mt-4 mb-6">

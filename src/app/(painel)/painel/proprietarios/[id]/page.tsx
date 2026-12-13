@@ -51,6 +51,11 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
           email: owner.email,
           phone: owner.phone,
           notes: owner.notes,
+          nationality: owner.nationality,
+          maritalStatus: owner.maritalStatus,
+          profession: owner.profession,
+          rg: owner.rg,
+          address: owner.address,
         }}
       />
 

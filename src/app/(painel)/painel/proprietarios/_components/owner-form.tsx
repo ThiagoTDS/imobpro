@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { FormInput, FormTextarea } from "@/components/form-input";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldDescription, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { formatDocument, formatPhone } from "@/lib/format";
 import { applyActionErrors } from "@/lib/form-errors";
 import { createOwner } from "../actions/create-owner";
@@ -23,6 +23,11 @@ type OwnerFormProps = {
     email: string | null;
     phone: string | null;
     notes: string | null;
+    nationality: string | null;
+    maritalStatus: string | null;
+    profession: string | null;
+    rg: string | null;
+    address: string | null;
   };
 };
 
@@ -37,6 +42,11 @@ export function OwnerForm({ owner }: OwnerFormProps) {
       email: owner?.email ?? "",
       phone: formatPhone(owner?.phone),
       notes: owner?.notes ?? "",
+      nationality: owner?.nationality ?? "",
+      maritalStatus: owner?.maritalStatus ?? "",
+      profession: owner?.profession ?? "",
+      rg: owner?.rg ?? "",
+      address: owner?.address ?? "",
     },
   });
 
@@ -92,6 +102,17 @@ export function OwnerForm({ owner }: OwnerFormProps) {
           rows={4}
           description="Visível só para você."
         />
+        <FieldSet>
+          <FieldLegend>Dados para contrato</FieldLegend>
+          <FieldDescription>Opcionais. Preenchem a qualificação do proprietário nos contratos gerados.</FieldDescription>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <FormInput control={form.control} name="nationality" label="Nacionalidade" placeholder="Brasileira" />
+            <FormInput control={form.control} name="maritalStatus" label="Estado civil" />
+            <FormInput control={form.control} name="profession" label="Profissão" />
+            <FormInput control={form.control} name="rg" label="RG" />
+          </div>
+          <FormInput control={form.control} name="address" label="Endereço residencial" />
+        </FieldSet>
         <div className="flex gap-3">
           <Button type="submit" disabled={isPending || (Boolean(owner) && !form.formState.isDirty)}>
             {isPending ? "Salvando..." : owner ? "Salvar alterações" : "Cadastrar proprietário"}

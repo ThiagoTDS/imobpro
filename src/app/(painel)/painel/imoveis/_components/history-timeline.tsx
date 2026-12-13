@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HistoryIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { describeHistoryEntry, type HistoryEntry } from "@/lib/property-history";
@@ -10,6 +11,12 @@ const dateTimeFormat = new Intl.DateTimeFormat("pt-BR", {
   timeStyle: "short",
   timeZone: "America/Sao_Paulo",
 });
+
+/** Id do contrato gravado em new_value pelo evento contract_generated (Spec 15). */
+const contractId = (item: HistoryEntry) =>
+  item.event === "contract_generated" && item.newValue && typeof item.newValue === "object" && "contractId" in item.newValue
+    ? String((item.newValue as { contractId: unknown }).contractId)
+    : null;
 
 /** Linha do tempo do imóvel (Spec 10): somente leitura, do mais recente para o mais antigo. */
 export function HistoryTimeline({ items }: { items: HistoryItem[] }) {
@@ -34,6 +41,11 @@ export function HistoryTimeline({ items }: { items: HistoryItem[] }) {
                 />
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                   {text}
+                  {contractId(item) && (
+                    <Link href={`/painel/contratos/${contractId(item)}`} className="font-normal text-primary hover:underline">
+                      Ver contrato
+                    </Link>
+                  )}
                   {isMovement && <Badge className="bg-highlight text-highlight-foreground">Movimentação</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground">

@@ -19,12 +19,12 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
     return { success: false, errors: z.flattenError(validation.error).fieldErrors };
   }
 
-  const { fullName, phone, whatsapp, slug } = validation.data;
+  const { fullName, phone, whatsapp, slug, creci } = validation.data;
 
   try {
     await db
       .update(brokers)
-      .set({ fullName, phone, whatsapp: whatsapp || null, slug: slug || null })
+      .set({ fullName, phone, whatsapp: whatsapp || null, slug: slug || null, creci: creci || null })
       .where(eq(brokers.id, broker.id));
   } catch (error) {
     if (getUniqueViolation(error) === "brokers_slug_key") {
