@@ -3,19 +3,19 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2Icon, FileTextIcon, HouseIcon, MenuIcon, UserRoundIcon, UserRoundSearchIcon, UsersIcon } from "lucide-react";
+import { BarChart3Icon, Building2Icon, FileTextIcon, HouseIcon, MenuIcon, UserRoundIcon, UserRoundSearchIcon, UsersIcon } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-// Só as áreas já implementadas; cada fase acrescenta as suas (Interessados, Contratos...).
 const NAV_ITEMS = [
   { href: "/painel", label: "Início", icon: HouseIcon },
   { href: "/painel/imoveis", label: "Imóveis", icon: Building2Icon },
   { href: "/painel/proprietarios", label: "Proprietários", icon: UsersIcon },
   { href: "/painel/interessados", label: "Interessados", icon: UserRoundSearchIcon },
   { href: "/painel/contratos", label: "Contratos", icon: FileTextIcon },
+  { href: "/painel/relatorios", label: "Relatórios", icon: BarChart3Icon },
   { href: "/painel/perfil", label: "Perfil", icon: UserRoundIcon },
 ];
 
