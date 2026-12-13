@@ -7,6 +7,7 @@ import { db, getUniqueViolation } from "@/db";
 import { brokers } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { requireBroker } from "@/lib/session";
+import { revalidateShowcase } from "@/lib/showcase-cache";
 import { profileSchema, type ProfileInput } from "../schema";
 
 export async function updateProfile(input: ProfileInput): Promise<ActionResult> {
@@ -34,6 +35,8 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
   }
 
   // Atualiza a tela e o nome no menu lateral.
+  // Nome, WhatsApp e endereço aparecem na vitrine; o slug antigo deixa de existir.
+  revalidateShowcase(broker.id, broker.slug, slug);
   refresh();
   return { success: true, message: "Perfil salvo." };
 }

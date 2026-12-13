@@ -14,6 +14,20 @@ const nextConfig: NextConfig = {
       ? [new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/property-photos/**`)]
       : [],
   },
+  // Cabeçalhos de segurança em todas as rotas (a vitrine abre a superfície pública, Fase 4).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Nenhuma página do app pode ser embutida em iframe de outro site (clickjacking).
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
+  },
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

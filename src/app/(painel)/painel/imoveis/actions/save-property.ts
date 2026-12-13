@@ -8,6 +8,7 @@ import { properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { diffPropertyChanges } from "@/lib/property-history";
 import { requireBroker } from "@/lib/session";
+import { revalidateShowcase } from "@/lib/showcase-cache";
 import { recordHistory } from "../record-history";
 import { DUPLICATE_CODE_ERROR, propertyIdSchema, propertySchema, toPropertyRow, type PropertyInput } from "../schema";
 
@@ -55,6 +56,7 @@ export async function createProperty(input: PropertyInput): Promise<ActionResult
       return row;
     });
 
+    revalidateShowcase(broker.id);
     return { success: true, message: `Imóvel ${created.code} cadastrado.`, id: created.id };
   } catch (error) {
     return handleSaveError(error, "createProperty");
@@ -94,6 +96,7 @@ export async function updateProperty(id: string, input: PropertyInput): Promise<
     return handleSaveError(error, "updateProperty");
   }
 
+  revalidateShowcase(broker.id);
   refresh();
   return { success: true, message: "Alterações salvas." };
 }
@@ -123,6 +126,7 @@ export async function setPropertyArchived(id: string, archived: boolean): Promis
     return handleSaveError(error, "setPropertyArchived");
   }
 
+  revalidateShowcase(broker.id);
   refresh();
   return { success: true, message: archived ? "Imóvel arquivado." : "Imóvel reativado." };
 }

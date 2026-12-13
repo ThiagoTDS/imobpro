@@ -207,7 +207,7 @@ export function PropertyForm({ property, nextCode }: PropertyFormProps) {
               control={form.control}
               name="isPublished"
               label="Autorizar divulgação na vitrine"
-              description="A vitrine pública chega numa próxima etapa. Só aparecem imóveis autorizados e disponíveis."
+              description="Aparece na sua vitrine pública só nas modalidades com status “Disponível”. Endereço e valor patrimonial nunca são exibidos."
             />
           </FieldGroup>
         </FieldSet>

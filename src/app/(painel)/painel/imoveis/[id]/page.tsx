@@ -7,6 +7,8 @@ import { ArchivePropertyButton } from "../_components/archive-property-button";
 import { BackToProperties } from "../_components/back-link";
 import { HistoryTimeline } from "../_components/history-timeline";
 import { ModalityStatusCard } from "../_components/modality-status-card";
+import { ShowcaseStatus } from "../_components/showcase-status";
+import { requireBroker } from "@/lib/session";
 import { PropertyForm } from "../_components/property-form";
 import { PropertyGallery } from "../_components/property-gallery";
 import { PropertyOwnersCard } from "../_components/property-owners-card";
@@ -21,6 +23,7 @@ export const metadata: Metadata = { title: "Imóvel" };
 async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const property = await getProperty(id);
+  const { broker } = await requireBroker();
   const isArchived = property.archivedAt !== null;
   const [{ linked, available }, photos, history] = await Promise.all([
     getPropertyOwners(property.id),
@@ -40,6 +43,9 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
           Arquivado
         </Badge>
       )}
+      <section aria-label="Vitrine" className="mb-4 max-w-3xl">
+        <ShowcaseStatus property={property} slug={broker.slug} />
+      </section>
       <section aria-label="Situação comercial" className="mb-6 max-w-3xl">
         <ModalityStatusCard
           propertyId={property.id}

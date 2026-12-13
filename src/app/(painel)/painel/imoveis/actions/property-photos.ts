@@ -17,6 +17,7 @@ import {
   type PhotoType,
 } from "@/lib/property-photos";
 import { requireBroker } from "@/lib/session";
+import { revalidateShowcase } from "@/lib/showcase-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const NOT_FOUND: ActionResult = { success: false, message: "Imóvel ou foto não encontrado." };
@@ -93,6 +94,7 @@ export async function confirmPhotoUpload(propertyId: string, path: string): Prom
     return { success: false, message: "Não foi possível salvar a foto. Envie de novo." };
   }
 
+  revalidateShowcase(broker.id);
   refresh();
   return { success: true, message: "Foto enviada." };
 }
@@ -136,6 +138,7 @@ export async function movePhoto(photoId: string, move: "up" | "down" | "cover"):
   if (!next) return { success: true };
 
   await savePhotoOrder(next);
+  revalidateShowcase(broker.id);
   refresh();
   return { success: true, message: move === "cover" ? "Foto definida como destaque." : undefined };
 }
@@ -153,6 +156,7 @@ export async function deletePhoto(photoId: string): Promise<ActionResult> {
   const { error } = await createAdminClient().storage.from(PHOTO_BUCKET).remove([photo.storagePath]);
   if (error) console.error("deletePhoto: arquivo órfão no Storage", photo.storagePath, error);
 
+  revalidateShowcase(broker.id);
   refresh();
   return { success: true, message: "Foto removida." };
 }

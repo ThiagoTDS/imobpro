@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { STATUS_LABELS } from "@/lib/property-options";
 import { isStatusAllowed, MODALITY_LABELS, type Modality } from "@/lib/property-status";
 import { requireBroker } from "@/lib/session";
+import { revalidateShowcase } from "@/lib/showcase-cache";
 import { recordHistory } from "../record-history";
 
 const PURPOSES_WITH: Record<Modality, ("sale" | "rent" | "both")[]> = {
@@ -62,6 +63,7 @@ export async function setModalityStatus(propertyId: string, modality: Modality, 
     return { success: false, message: `Este imóvel não está anunciado para ${MODALITY_LABELS[modality].toLowerCase()}.` };
   }
 
+  revalidateShowcase(broker.id);
   refresh();
   return { success: true, message: `${MODALITY_LABELS[modality]}: ${STATUS_LABELS[status]}.` };
 }
