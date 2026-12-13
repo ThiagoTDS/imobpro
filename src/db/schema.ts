@@ -14,6 +14,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { LEAD_STATUS_VALUES } from "@/lib/lead-options";
 import { COMMERCIAL_STATUS_VALUES, PROPERTY_TYPE_VALUES, PURPOSE_VALUES } from "@/lib/property-options";
 
 /*
@@ -34,6 +35,8 @@ export const brokers = pgTable("brokers", {
   phone: text("phone"),
   whatsapp: text("whatsapp"),
   slug: text("slug").unique(),
+  /** Registro profissional, impresso nos contratos (0013). */
+  creci: text("creci"),
   propertySeq: integer("property_seq").notNull().default(0),
   ...timestamps,
 });
@@ -52,6 +55,12 @@ export const owners = pgTable("owners", {
   email: text("email"),
   phone: text("phone"),
   notes: text("notes"),
+  /** Qualificação para contratos (0013), todos opcionais. */
+  nationality: text("nationality"),
+  maritalStatus: text("marital_status"),
+  profession: text("profession"),
+  rg: text("rg"),
+  address: text("address"),
   /** Conta do portal (Spec 05). */
   userId: uuid("user_id"),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -168,3 +177,114 @@ export const propertyHistory = pgTable("property_history", {
 });
 
 export type HistoryEvent = (typeof historyEventEnum.enumValues)[number];
+
+/** supabase/0011_leads.sql: interessados (CRM). */
+export const leadStatusEnum = pgEnum("lead_status", LEAD_STATUS_VALUES);
+export const leadSourceEnum = pgEnum("lead_source", ["showcase", "manual"]);
+
+export const leads = pgTable("leads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  brokerId: uuid("broker_id").notNull(),
+  name: text("name").notNull(),
+  /** Só dígitos, com DDD. */
+  phone: text("phone").notNull(),
+  email: text("email"),
+  status: leadStatusEnum("status").notNull().default("new"),
+  source: leadSourceEnum("source").notNull(),
+  lastContactAt: timestamp("last_contact_at", { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type Lead = typeof leads.$inferSelect;
+
+export const leadProperties = pgTable(
+  "lead_properties",
+  {
+    leadId: uuid("lead_id").notNull(),
+    propertyId: uuid("property_id").notNull(),
+    brokerId: uuid("broker_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.leadId, table.propertyId] })],
+);
+
+export const leadActivityKindEnum = pgEnum("lead_activity_kind", [
+  "created",
+  "contact_received",
+  "note",
+  "status_changed",
+  "property_linked",
+  "property_unlinked",
+  "archived",
+  "unarchived",
+]);
+
+/** Somente inclusão (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
+export const leadActivities = pgTable("lead_activities", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  leadId: uuid("lead_id").notNull(),
+  brokerId: uuid("broker_id").notNull(),
+  kind: leadActivityKindEnum("kind").notNull(),
+  body: text("body"),
+  oldValue: text("old_value"),
+  newValue: text("new_value"),
+  propertyId: uuid("property_id"),
+  /** Nulo quando foi o visitante da vitrine. */
+  actorId: uuid("actor_id"),
+  actorName: text("actor_name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const publicFormSubmissions = pgTable("public_form_submissions", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  /** HMAC-SHA256 do IP; o IP em si nunca é guardado. */
+  ipHash: text("ip_hash").notNull(),
+  brokerId: uuid("broker_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** supabase/0012_notifications.sql */
+export const notificationTypeEnum = pgEnum("notification_type", [
+  "new_lead",
+  "invite_accepted",
+  "contract_generated",
+  "status_changed",
+  "plan_limit",
+  "subscription_expiring",
+]);
+
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  recipientId: uuid("recipient_id").notNull(),
+  type: notificationTypeEnum("type").notNull(),
+  title: text("title").notNull(),
+  /** Só caminhos internos (CHECK no banco). */
+  link: text("link"),
+  dedupeKey: text("dedupe_key").unique(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** supabase/0014_contracts.sql: imutável (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
+export const contractTypeEnum = pgEnum("contract_type", ["sale", "rent"]);
+
+export const contracts = pgTable("contracts", {
+  /** Gerado no app: compõe o caminho do PDF, enviado antes do insert. */
+  id: uuid("id").primaryKey(),
+  brokerId: uuid("broker_id").notNull(),
+  propertyId: uuid("property_id").notNull(),
+  leadId: uuid("lead_id"),
+  type: contractTypeEnum("type").notNull(),
+  templateVersion: text("template_version").notNull(),
+  counterpartyName: text("counterparty_name").notNull(),
+  /** Snapshot de tudo que foi impresso no PDF. */
+  data: jsonb("data").notNull(),
+  storagePath: text("storage_path").notNull().unique(),
+  fileSha256: text("file_sha256").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Contract = typeof contracts.$inferSelect;

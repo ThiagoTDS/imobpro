@@ -58,10 +58,13 @@ function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate
 }
 
 /** `footer` recebe o menu do usuário (Server Component), renderizado no layout. */
-export function SidebarNav({ footer }: { footer: React.ReactNode }) {
+export function SidebarNav({ footer, actions }: { footer: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-8 bg-sidebar px-4 py-6 text-sidebar-foreground lg:flex">
-      <Logo href="/painel" className="px-3 text-white" />
+      <div className="flex items-center justify-between gap-2">
+        <Logo href="/painel" className="px-3 text-white" />
+        {actions}
+      </div>
       <NavLinks />
       <div className="mt-auto border-t border-sidebar-border px-3 pt-4">{footer}</div>
     </aside>

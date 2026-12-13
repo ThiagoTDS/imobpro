@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { formatBrl } from "@/lib/money";
 import { FEATURE_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/property-options";
 import { whatsappLink } from "@/lib/whatsapp";
+import { InterestForm } from "../../_components/interest-form";
 import { PhotoGallery } from "../../_components/photo-gallery";
 import { PropertyFacts } from "../../_components/property-facts";
 import { ShowcaseHeader } from "../../_components/showcase-header";
@@ -112,6 +113,12 @@ async function ShowcaseProperty({ params }: { params: PageProps<"/c/[slug]/imove
                 </a>
               </Button>
             )}
+            <section aria-labelledby="interest-title" className="border-t pt-5">
+              <h2 id="interest-title" className="mb-3 font-semibold">
+                Prefere que o corretor entre em contato?
+              </h2>
+              <InterestForm slug={slug} propertyId={property.id} brokerName={broker.name} />
+            </section>
           </aside>
         </div>
       </main>
