@@ -7,7 +7,7 @@ import { leadProperties, leads, properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { requireBroker } from "@/lib/session";
 import { recordLeadActivity } from "../record-activity";
-import { LEAD_NOT_FOUND, leadIdSchema, leadStatusSchema, noteSchema } from "../schema";
+import { LEAD_LOCKED, LEAD_NOT_FOUND, leadIdSchema, leadStatusSchema, noteSchema } from "../schema";
 
 /*
  * Atendimento do interessado (Spec 14). Toda action confere que o lead é da carteira da sessão,
@@ -16,11 +16,12 @@ import { LEAD_NOT_FOUND, leadIdSchema, leadStatusSchema, noteSchema } from "../s
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function lockOwnLead(tx: Tx, brokerId: string, id: string) {
+/** Por padrão só trava interessado ativo: arquivado é somente leitura (D13), exceto para reativar. */
+async function lockOwnLead(tx: Tx, brokerId: string, id: string, { includeArchived = false } = {}) {
   const [lead] = await tx
     .select({ id: leads.id, status: leads.status, archivedAt: leads.archivedAt })
     .from(leads)
-    .where(and(eq(leads.id, id), eq(leads.brokerId, brokerId)))
+    .where(and(eq(leads.id, id), eq(leads.brokerId, brokerId), includeArchived ? undefined : isNull(leads.archivedAt)))
     .for("update");
   return lead ?? null;
 }
@@ -32,7 +33,7 @@ export async function setLeadStatus(id: string, status: string): Promise<ActionR
 
   const result = await db.transaction(async (tx) => {
     const lead = await lockOwnLead(tx, broker.id, id);
-    if (!lead) return LEAD_NOT_FOUND;
+    if (!lead) return LEAD_LOCKED;
     if (lead.status === parsed.data) return { success: true };
     await tx.update(leads).set({ status: parsed.data }).where(eq(leads.id, id));
     await recordLeadActivity(tx, broker, id, [{ kind: "status_changed", oldValue: lead.status, newValue: parsed.data }]);
@@ -49,7 +50,7 @@ export async function addLeadNote(id: string, body: string): Promise<ActionResul
   if (!leadIdSchema.safeParse(id).success) return LEAD_NOT_FOUND;
 
   const result = await db.transaction(async (tx) => {
-    if (!(await lockOwnLead(tx, broker.id, id))) return LEAD_NOT_FOUND;
+    if (!(await lockOwnLead(tx, broker.id, id))) return LEAD_LOCKED;
     await recordLeadActivity(tx, broker, id, [{ kind: "note", body: parsed.data }]);
     return { success: true, message: "Observação registrada." };
   });
@@ -62,7 +63,7 @@ export async function linkLeadProperty(id: string, propertyId: string): Promise<
   if (!leadIdSchema.safeParse(id).success || !leadIdSchema.safeParse(propertyId).success) return LEAD_NOT_FOUND;
 
   const result = await db.transaction(async (tx): Promise<ActionResult> => {
-    if (!(await lockOwnLead(tx, broker.id, id))) return LEAD_NOT_FOUND;
+    if (!(await lockOwnLead(tx, broker.id, id))) return LEAD_LOCKED;
     // Imóvel de outra carteira (ou arquivado) não é vinculado; a FK composta também barra no banco.
     const [property] = await tx
       .select({ id: properties.id })
@@ -87,7 +88,7 @@ export async function unlinkLeadProperty(id: string, propertyId: string): Promis
   if (!leadIdSchema.safeParse(id).success || !leadIdSchema.safeParse(propertyId).success) return LEAD_NOT_FOUND;
 
   const result = await db.transaction(async (tx) => {
-    if (!(await lockOwnLead(tx, broker.id, id))) return LEAD_NOT_FOUND;
+    if (!(await lockOwnLead(tx, broker.id, id))) return LEAD_LOCKED;
     const removed = await tx
       .delete(leadProperties)
       .where(and(eq(leadProperties.leadId, id), eq(leadProperties.propertyId, propertyId), eq(leadProperties.brokerId, broker.id)))
@@ -105,7 +106,7 @@ export async function setLeadArchived(id: string, archived: boolean): Promise<Ac
   if (!leadIdSchema.safeParse(id).success || typeof archived !== "boolean") return LEAD_NOT_FOUND;
 
   const result = await db.transaction(async (tx) => {
-    const lead = await lockOwnLead(tx, broker.id, id);
+    const lead = await lockOwnLead(tx, broker.id, id, { includeArchived: true });
     if (!lead) return LEAD_NOT_FOUND;
     if ((lead.archivedAt !== null) === archived) return { success: true };
     await tx.update(leads).set({ archivedAt: archived ? new Date() : null }).where(eq(leads.id, id));

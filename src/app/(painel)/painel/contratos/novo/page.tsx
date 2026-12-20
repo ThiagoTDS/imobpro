@@ -38,6 +38,7 @@ function toDefaults(type: ContractType, { property, owners }: ContractPrefill): 
       registry: "",
     },
     owners: owners.map((owner) => ({
+      ownerId: owner.id,
       name: owner.name,
       document: formatDocument(owner.document),
       rg: owner.rg ?? "",

@@ -24,3 +24,4 @@ export const leadIdSchema = z.uuid();
 export const leadStatusSchema = z.enum(LEAD_STATUS_VALUES);
 
 export const LEAD_NOT_FOUND = { success: false, message: "Interessado não encontrado." } as const;
+export const LEAD_LOCKED = { success: false, message: "Interessado não encontrado ou arquivado. Reative o interessado para editar." } as const;

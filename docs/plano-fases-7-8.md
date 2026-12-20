@@ -441,8 +441,14 @@ Notificações por WhatsApp, e-mail marketing e automações configuráveis (for
   - [x] Spec 19a — Planos e limites (sem provedor): código pronto e `0016` executado em 20/12. Validado no build de produção: conta de teste no gratuito com 16 imóveis ativos vê o aviso de limite e não o formulário em "Cadastrar imóvel"; relatórios escondem a exportação e a rota responde 403; card do proprietário bloqueia o convite; `/painel/plano` mostra uso, comparação e histórico vazio, sem rolagem lateral em 375 px. Com uma assinatura `pro` temporária (já removida), o cadastro e a exportação liberam e a página mostra o vencimento. **Falta:** testar pela interface o bloqueio na action (corrida com duas abas), a notificação de 80% e 100% e a cota de contratos ao chegar em 3
   - [ ] Spec 19b — Contratação, webhook e ciclo da assinatura (depende de D7 e D8)
 - [ ] **Fase 8 — Qualidade e preparação para lançamento**
-  - [ ] Spec 20 — Arquivamento, exclusão controlada e integridade dos registros
+  - [x] Spec 20 — Arquivamento, exclusão controlada e integridade dos registros: código pronto e `0017` executado em 20/12. Testes de SQL (numa transação desfeita): `purge_property` recusa imóvel com contrato; UPDATE/DELETE direto em `property_history`, `lead_activities` e `deletion_log` falham; `authenticated` com `imobpro.purge = on` não apaga nada nem executa as funções; caminho feliz de imóvel, anonimização e exclusão de interessado. Validado no build de produção com registros descartáveis: detalhe arquivado com faixa e campos desabilitados, aviso antes de arquivar, impedimentos com link (interessado com 2 contratos), confirmação digitada que só libera com a palavra certa, exclusão de imóvel, proprietário e interessado, anonimização, e as quatro linhas em `deletion_log`. **Falta:** teste do corretor B chamando as actions com ids de A; conferir o SHA-256 do PDF depois de excluir um proprietário que aparece em contrato; tela em 375 px dos detalhes arquivados
   - [ ] Spec 21 — Validação de responsividade, permissões e fluxos completos
+
+Desvios da Spec 20:
+- O modo leitura usa um `<fieldset disabled>` em volta das partes editáveis, em vez de esconder cada botão: campos e botões aparecem desabilitados, e o servidor recusa do mesmo jeito.
+- A exclusão de proprietário é feita pela action (não há histórico imutável a apagar); imóvel e interessado passam por `private.purge_property` e `private.purge_lead`, que gravam o `deletion_log`.
+- `leads.phone` passou a aceitar nulo, só para o interessado anonimizado. A anonimização também apaga as notificações do painel que levam ao interessado (o título tem o nome dele).
+- Arquivar, reativar, excluir e anonimizar usam componentes compartilhados (`ArchiveToggle`, `ArchivedBanner`, `DeletionZone`, `TypedConfirmButton`), que substituem os três botões de arquivar por entidade.
 
 Desvios da Spec 19a:
 - "Plano" entra no menu lateral do painel, e não no menu do usuário, porque o painel já organiza tudo por ali.

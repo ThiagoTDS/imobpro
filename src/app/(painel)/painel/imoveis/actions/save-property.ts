@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, getUniqueViolation } from "@/db";
@@ -13,7 +13,7 @@ import { revalidateShowcase } from "@/lib/showcase-cache";
 import { recordHistory } from "../record-history";
 import { DUPLICATE_CODE_ERROR, propertyIdSchema, propertySchema, toPropertyRow, type PropertyInput } from "../schema";
 
-const NOT_FOUND: ActionResult = { success: false, message: "Imóvel não encontrado." };
+const NOT_FOUND: ActionResult = { success: false, message: "Imóvel não encontrado ou arquivado. Reative o imóvel para editar." };
 
 /** Interrompe a transação quando o imóvel não é da carteira (desfaz tudo, inclusive o histórico). */
 class PropertyNotFoundError extends Error {}
@@ -83,7 +83,8 @@ export async function updateProperty(id: string, input: PropertyInput): Promise<
       const [before] = await tx
         .select(trackedColumns)
         .from(properties)
-        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)))
+        // Arquivado é somente leitura (D13): a conferência fica no servidor, não só na tela.
+        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id), isNull(properties.archivedAt)))
         .for("update");
       if (!before) throw new PropertyNotFoundError();
 

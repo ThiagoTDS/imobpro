@@ -15,14 +15,28 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { setLeadArchived } from "../actions/lead-tracking";
+import type { ActionResult } from "@/lib/action-result";
 
-export function ArchiveLeadButton({ leadId, isArchived }: { leadId: string; isArchived: boolean }) {
+/**
+ * Arquivar ou reativar, com o que muda explicado antes (Spec 20). `action` vem do servidor
+ * já ligada ao registro e ao novo estado; `notes` traz os números consultados no servidor.
+ */
+export function ArchiveToggle({
+  isArchived,
+  action,
+  title,
+  notes,
+}: {
+  isArchived: boolean;
+  action: () => Promise<ActionResult>;
+  title: string;
+  notes: string[];
+}) {
   const [isPending, startTransition] = useTransition();
 
   function run() {
     startTransition(async () => {
-      const result = await setLeadArchived(leadId, !isArchived);
+      const result = await action();
       if (result.success) toast.success(result.message);
       else toast.error(result.message);
     });
@@ -38,11 +52,13 @@ export function ArchiveLeadButton({ leadId, isArchived }: { leadId: string; isAr
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{isArchived ? "Reativar este interessado?" : "Arquivar este interessado?"}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {isArchived
-              ? "Ele volta para a lista principal de interessados."
-              : "Ele sai da lista principal, mas continua disponível no filtro “Arquivados”, com todo o histórico."}
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <ul className="list-disc space-y-1 pl-5 text-left">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

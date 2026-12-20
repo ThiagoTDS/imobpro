@@ -82,7 +82,8 @@ const common = {
   propertyId: z.uuid(),
   leadId: z.union([z.uuid(), z.literal("")]),
   property: propertySchema,
-  owners: z.array(partySchema).min(1, "O contrato precisa de ao menos um proprietário.").max(10),
+  // ownerId: liga o snapshot ao cadastro (rastreabilidade se o proprietário for excluído); conferido no servidor.
+  owners: z.array(partySchema.extend({ ownerId: z.uuid().optional() })).min(1, "O contrato precisa de ao menos um proprietário.").max(10),
   counterparty: counterpartySchema,
   forum: required(80, "Informe a comarca do foro."),
   signingCity: required(80, "Informe a cidade da assinatura."),

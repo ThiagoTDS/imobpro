@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { contracts, leads, properties } from "@/db/schema";
+import { contracts, leads, properties, propertyOwners } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { contractSchema, TEMPLATE_VERSION, type ContractInput, type ContractSnapshot } from "@/lib/contracts";
 import { notify } from "@/lib/notify";
@@ -39,13 +39,26 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
     return { success: false, message: "A finalidade do imóvel não permite este tipo de contrato." };
   }
   if (data.leadId) {
-    const lead = await db.query.leads.findFirst({ where: and(eq(leads.id, data.leadId), eq(leads.brokerId, broker.id)) });
+    const lead = await db.query.leads.findFirst({
+      where: and(eq(leads.id, data.leadId), eq(leads.brokerId, broker.id), isNull(leads.archivedAt)),
+    });
     if (!lead) return { success: false, message: "Interessado não encontrado." };
   }
 
   // Antes de gerar e enviar o PDF: não faz trabalho que o limite do plano recusaria.
   const limitProblem = await getPlanSlotProblem(broker.id, "contractsPerMonth");
   if (limitProblem) return { success: false, message: limitProblem, code: "plan_limit" };
+
+  // Só guarda ownerId de quem está vinculado ao imóvel: o cliente não liga o contrato a outro cadastro.
+  const linkedOwnerIds = new Set(
+    (
+      await db
+        .select({ ownerId: propertyOwners.ownerId })
+        .from(propertyOwners)
+        .where(and(eq(propertyOwners.propertyId, property.id), eq(propertyOwners.brokerId, broker.id)))
+    ).map((row) => row.ownerId),
+  );
+  data.owners = data.owners.map(({ ownerId, ...owner }) => (ownerId && linkedOwnerIds.has(ownerId) ? { ownerId, ...owner } : owner));
 
   const { reviewed: _reviewed, leadId, propertyId, ...printed } = data;
   const snapshot: ContractSnapshot = {

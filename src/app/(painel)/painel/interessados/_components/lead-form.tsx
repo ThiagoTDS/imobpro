@@ -17,7 +17,7 @@ import { newLeadSchema, type NewLeadInput } from "../schema";
 type PropertyOption = { id: string; code: string; title: string };
 
 type LeadFormProps =
-  | { lead: { id: string; name: string; phone: string; email: string | null }; properties?: never }
+  | { lead: { id: string; name: string; phone: string | null; email: string | null }; properties?: never }
   | { lead?: never; properties: PropertyOption[] };
 
 /** Sem `lead`: cadastro manual (com observação e imóveis). Com `lead`: edição dos dados de contato. */

@@ -187,7 +187,7 @@ export const leads = pgTable("leads", {
   brokerId: uuid("broker_id").notNull(),
   name: text("name").notNull(),
   /** Só dígitos, com DDD. */
-  phone: text("phone").notNull(),
+  phone: text("phone"), // nulo só em interessado anonimizado (0017)
   email: text("email"),
   status: leadStatusEnum("status").notNull().default("new"),
   source: leadSourceEnum("source").notNull(),
@@ -345,4 +345,16 @@ export const billingEvents = pgTable("billing_events", {
   periodEnd: timestamp("period_end", { withTimezone: true }),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Spec 20: registro de exclusões e anonimizações, sem dados pessoais (0017). Somente inclusão. */
+export const deletionLog = pgTable("deletion_log", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  brokerId: uuid("broker_id").notNull(),
+  entity: text("entity").$type<"property" | "owner" | "lead">().notNull(),
+  entityId: uuid("entity_id").notNull(),
+  label: text("label").notNull(),
+  reason: text("reason").$type<"user_request" | "lgpd_request">().notNull(),
+  deletedBy: uuid("deleted_by").notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull().defaultNow(),
 });

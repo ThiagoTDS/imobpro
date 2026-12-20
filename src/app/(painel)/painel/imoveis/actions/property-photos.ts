@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -20,13 +20,13 @@ import { requireBroker } from "@/lib/session";
 import { revalidateShowcase } from "@/lib/showcase-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const NOT_FOUND: ActionResult = { success: false, message: "Imóvel ou foto não encontrado." };
+const NOT_FOUND: ActionResult = { success: false, message: "Imóvel ou foto não encontrado, ou imóvel arquivado." };
 
-/** O imóvel existe na carteira da sessão? */
+/** O imóvel existe na carteira da sessão e não está arquivado (arquivado é somente leitura, D13)? */
 async function ownsProperty(brokerId: string, propertyId: string) {
   if (!z.uuid().safeParse(propertyId).success) return false;
   const property = await db.query.properties.findFirst({
-    where: and(eq(properties.id, propertyId), eq(properties.brokerId, brokerId)),
+    where: and(eq(properties.id, propertyId), eq(properties.brokerId, brokerId), isNull(properties.archivedAt)),
     columns: { id: true },
   });
   return Boolean(property);
@@ -117,11 +117,10 @@ async function savePhotoOrder(ids: string[]) {
 
 async function findOwnPhoto(brokerId: string, photoId: string) {
   if (!z.uuid().safeParse(photoId).success) return null;
-  return (
-    (await db.query.propertyPhotos.findFirst({
-      where: and(eq(propertyPhotos.id, photoId), eq(propertyPhotos.brokerId, brokerId)),
-    })) ?? null
-  );
+  const photo = await db.query.propertyPhotos.findFirst({
+    where: and(eq(propertyPhotos.id, photoId), eq(propertyPhotos.brokerId, brokerId)),
+  });
+  return photo && (await ownsProperty(brokerId, photo.propertyId)) ? photo : null;
 }
 
 /** Sobe, desce ou transforma a foto em destaque (posição 0). */
