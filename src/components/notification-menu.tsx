@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BellIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,15 +13,28 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { Audience } from "@/lib/notification-types";
 import { cn } from "@/lib/utils";
-import { markAllNotificationsRead, markNotificationRead } from "../actions/notifications";
+import { markAllNotificationsRead, markNotificationRead } from "@/lib/notification-actions";
 
 type MenuItem = { id: string; title: string; link: string | null; isRead: boolean; createdAt: string };
 
 const timeFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
-/** Sino do painel (Spec 13, base da Spec 18): não lidas em destaque; abrir marca como lida e vai ao registro. */
-export function NotificationMenu({ items, unread, className }: { items: MenuItem[]; unread: number; className?: string }) {
+/** Sino do painel e do portal (Spec 18): não lidas em destaque; abrir marca como lida e vai ao registro. */
+export function NotificationMenu({
+  items,
+  unread,
+  allHref,
+  audience,
+  className,
+}: {
+  items: MenuItem[];
+  unread: number;
+  allHref: string;
+  audience: Audience;
+  className?: string;
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
@@ -55,7 +69,7 @@ export function NotificationMenu({ items, unread, className }: { items: MenuItem
             <button
               type="button"
               className="text-xs font-normal text-primary underline-offset-4 hover:underline"
-              onClick={() => startTransition(() => markAllNotificationsRead())}
+              onClick={() => startTransition(() => markAllNotificationsRead(audience))}
             >
               Marcar todas como lidas
             </button>
@@ -75,6 +89,10 @@ export function NotificationMenu({ items, unread, className }: { items: MenuItem
             </DropdownMenuItem>
           ))
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="justify-center text-sm font-medium text-primary">
+          <Link href={allHref}>Ver todas e preferências</Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

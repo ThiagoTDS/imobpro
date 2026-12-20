@@ -254,6 +254,9 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "subscription_expiring",
 ]);
 
+/** supabase/0015_notification_delivery.sql */
+export const emailStatusEnum = pgEnum("email_status", ["skipped", "pending", "sending", "sent", "failed"]);
+
 export const notifications = pgTable("notifications", {
   id: uuid("id").primaryKey().defaultRandom(),
   recipientId: uuid("recipient_id").notNull(),
@@ -264,7 +267,27 @@ export const notifications = pgTable("notifications", {
   dedupeKey: text("dedupe_key").unique(),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Entrega por e-mail (0015). */
+  emailStatus: emailStatusEnum("email_status").notNull().default("skipped"),
+  emailAttempts: smallint("email_attempts").notNull().default(0),
+  emailSentAt: timestamp("email_sent_at", { withTimezone: true }),
+  emailError: text("email_error"),
+  emailClaimedAt: timestamp("email_claimed_at", { withTimezone: true }),
 });
+
+export type NotificationType = (typeof notificationTypeEnum.enumValues)[number];
+
+/** supabase/0015_notification_delivery.sql: sem linha, vale o padrão de src/lib/notification-types.ts. */
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    userId: uuid("user_id").notNull(),
+    type: notificationTypeEnum("type").notNull(),
+    emailEnabled: boolean("email_enabled").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.type] })],
+);
 
 /** supabase/0014_contracts.sql: imutável (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
 export const contractTypeEnum = pgEnum("contract_type", ["sale", "rent"]);

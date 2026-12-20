@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { contracts, leads, properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { contractSchema, TEMPLATE_VERSION, type ContractInput, type ContractSnapshot } from "@/lib/contracts";
+import { notify } from "@/lib/notify";
 import { includesRent, includesSale } from "@/lib/property-options";
 import { requireBroker } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -78,6 +79,15 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
         createdByName: broker.fullName,
       });
       await recordHistory(tx, broker, propertyId, [{ event: "contract_generated", newValue: { contractId: id, type: data.type } }]);
+      await notify(tx, [
+        {
+          recipientId: broker.id,
+          type: "contract_generated",
+          title: `Contrato de ${data.type === "sale" ? "compra e venda" : "locação"} gerado: ${property.code}`,
+          link: `/painel/contratos/${id}`,
+          dedupeKey: `contract_generated:${id}`,
+        },
+      ]);
     });
   } catch (error) {
     console.error("generateContract insert", error instanceof Error ? error.message : error);
@@ -86,6 +96,5 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
     return { success: false, message: "Não foi possível registrar o contrato. Tente de novo." };
   }
 
-  // Spec 18: notificação "contrato gerado" entra aqui.
   return { success: true, message: "Contrato gerado.", id };
 }
