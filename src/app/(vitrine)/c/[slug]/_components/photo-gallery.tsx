@@ -49,7 +49,7 @@ export function PhotoGallery({ title, photoUrls }: { title: string; photoUrls: s
                 fill
                 sizes={index === 0 ? "(min-width: 640px) 50vw, 85vw" : "(min-width: 640px) 25vw, 85vw"}
                 className="object-cover"
-                priority={index === 0}
+                loading="eager"
               />
               {index === 4 && total > 5 && (
                 <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-semibold text-white">

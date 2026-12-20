@@ -17,7 +17,7 @@ export function PropertyCard({ slug, property, priority }: { slug: string; prope
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="object-cover"
-            priority={priority}
+            loading={priority ? "eager" : "lazy"}
           />
         ) : (
           <div className="flex size-full items-center justify-center text-muted-foreground">

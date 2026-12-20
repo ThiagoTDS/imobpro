@@ -8,6 +8,7 @@ import { FormInput } from "@/components/form-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { formatPhone } from "@/lib/format";
 import { applyActionErrors } from "@/lib/form-errors";
 import { slugify } from "@/lib/validators";
 import { updateProfile } from "../actions/update-profile";
@@ -22,8 +23,8 @@ export function ProfileForm({ profile }: { profile: BrokerProfile }) {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       fullName: profile.fullName,
-      phone: profile.phone,
-      whatsapp: profile.whatsapp,
+      phone: formatPhone(profile.phone),
+      whatsapp: formatPhone(profile.whatsapp),
       slug: profile.slug,
       creci: profile.creci,
     },

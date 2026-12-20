@@ -52,7 +52,7 @@ async function PortalPropertyDetail({ params }: { params: Promise<{ id: string }
                   fill
                   sizes={index === 0 ? "(min-width: 640px) 66vw, 100vw" : "(min-width: 640px) 33vw, 50vw"}
                   className="object-cover"
-                  priority={index === 0}
+                  loading={index === 0 ? "eager" : "lazy"}
                 />
               </li>
             ))}
