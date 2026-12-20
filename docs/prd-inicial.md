@@ -637,6 +637,8 @@ ferramenta de codificação antes da implementação de cada spec.
 
 **Objetivo:** disponibilizar a base de acesso e os perfis iniciais.
 
+**Status:** ✅ Concluída (na `main`, PR #1 e PR #2).
+
 Specs: - Spec 01 --- Base visual e navegação da aplicação. - Spec 02 ---
 Cadastro, login e recuperação de acesso do corretor. - Spec 03 ---
 Perfil do corretor e isolamento da conta.
@@ -646,12 +648,16 @@ Perfil do corretor e isolamento da conta.
 **Objetivo:** permitir organizar os proprietários e preparar o acesso
 opcional ao portal.
 
+**Status:** ✅ Concluída (Spec 04 na `main` pelo PR #2; Spec 05 no PR #3). Falta validar o aceite do convite do proprietário.
+
 Specs: - Spec 04 --- Cadastro e gestão de proprietários. - Spec 05 ---
 Convite e portal de consulta do proprietário.
 
 ### Fase 3 --- Cadastro e gestão de imóveis
 
 **Objetivo:** construir o núcleo da carteira imobiliária.
+
+**Status:** ✅ Concluída (PR #3, aguardando merge).
 
 Specs: - Spec 06 --- Cadastro e edição de imóveis. - Spec 07 ---
 Relacionamento de imóveis e coproprietários. - Spec 08 --- Galeria e
@@ -663,6 +669,8 @@ movimentações dos imóveis.
 
 **Objetivo:** divulgar os imóveis e receber contatos.
 
+**Status:** ✅ Concluída (PR #3, aguardando merge).
+
 Specs: - Spec 11 --- Vitrine pública exclusiva do corretor. - Spec 12
 --- Pesquisa, filtros e detalhes do imóvel. - Spec 13 --- Contato por
 WhatsApp e formulário de interesse.
@@ -671,12 +679,16 @@ WhatsApp e formulário de interesse.
 
 **Objetivo:** permitir acompanhar interessados e preparar documentos.
 
+**Status:** ✅ Concluída (PR #3, aguardando merge).
+
 Specs: - Spec 14 --- CRM e gestão de interessados. - Spec 15 --- Modelos
 e geração de contratos em PDF.
 
 ### Fase 6 --- Gestão patrimonial e relatórios
 
 **Objetivo:** oferecer visão gerencial da carteira.
+
+**Status:** ✅ Concluída (PR #3, aguardando merge).
 
 Specs: - Spec 16 --- Dashboard e indicadores clicáveis. - Spec 17 ---
 Relatórios gerenciais e exportações.
@@ -685,6 +697,8 @@ Relatórios gerenciais e exportações.
 
 **Objetivo:** preparar o produto para operação comercial.
 
+**Status:** ⏳ Pendente. O sino de notificações do painel já existe (feito na Spec 13).
+
 Specs: - Spec 18 --- Notificações no painel e por e-mail. - Spec 19 ---
 Planos, limites e controle de assinatura.
 
@@ -692,6 +706,8 @@ Planos, limites e controle de assinatura.
 
 **Objetivo:** validar segurança, responsividade e integridade dos fluxos
 da V1.
+
+**Status:** ⏳ Pendente.
 
 Specs: - Spec 20 --- Arquivamento, exclusão controlada e integridade dos
 registros. - Spec 21 --- Validação de responsividade, permissões e
