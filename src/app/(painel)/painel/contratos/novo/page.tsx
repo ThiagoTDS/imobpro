@@ -5,11 +5,13 @@ import Link from "next/link";
 import { ArrowLeftIcon, TriangleAlertIcon } from "lucide-react";
 import { PageSkeleton } from "@/components/loading-skeleton";
 import { PageHeader } from "@/components/page-header";
+import { PlanUsageNotice } from "@/components/plan-usage-notice";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CONTRACT_TYPE_PARAMS, type ContractType } from "@/lib/contracts";
 import { formatDocument } from "@/lib/format";
 import { formatDecimalInput } from "@/lib/money";
+import { getCurrentUsage } from "@/lib/plan-usage";
 import { includesRent, includesSale } from "@/lib/property-options";
 import { ContractWizard, type WizardValues } from "../_components/contract-wizard";
 import { getContractPrefill, listContractableProperties, type ContractPrefill } from "../data-access/contracts";
@@ -64,6 +66,10 @@ function toDefaults(type: ContractType, { property, owners }: ContractPrefill): 
 /** Passo 1 (tipo e imóvel) num formulário GET; com os dois válidos, o assistente segue no client. */
 async function Wizard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
+  const usage = await getCurrentUsage("contractsPerMonth");
+  const notice = <PlanUsageNotice resource="contractsPerMonth" hint="A cota renova no dia 1º" {...usage} />;
+  if (usage.level === "reached") return notice;
+
   const tipo = typeof params.tipo === "string" ? params.tipo : "";
   const propertyId = typeof params.imovel === "string" ? params.imovel : "";
   const type = CONTRACT_TYPE_PARAMS[tipo];
@@ -74,6 +80,7 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
     const closed = type === "sale" ? property.saleStatus === "sold" : property.rentStatus === "rented";
     return (
       <>
+        {notice}
         {closed && (
           <p className="mb-6 flex max-w-3xl items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -106,6 +113,8 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
   const invalidChoice = Boolean(type && propertyId);
 
   return (
+    <>
+    {notice}
     <Form action="/painel/contratos/novo" className="max-w-xl space-y-6">
       {invalidChoice && (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
@@ -151,6 +160,7 @@ async function Wizard({ searchParams }: { searchParams: Promise<Record<string, s
         Continuar
       </Button>
     </Form>
+    </>
   );
 }
 

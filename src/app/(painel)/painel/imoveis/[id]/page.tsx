@@ -11,6 +11,7 @@ import { BackToProperties } from "../_components/back-link";
 import { HistoryTimeline } from "../_components/history-timeline";
 import { ModalityStatusCard } from "../_components/modality-status-card";
 import { ShowcaseStatus } from "../_components/showcase-status";
+import { getCurrentPlan } from "@/lib/plan-usage";
 import { requireBroker } from "@/lib/session";
 import { PropertyForm } from "../_components/property-form";
 import { PropertyGallery } from "../_components/property-gallery";
@@ -28,10 +29,11 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
   const property = await getProperty(id);
   const { broker } = await requireBroker();
   const isArchived = property.archivedAt !== null;
-  const [{ linked, available }, photos, history] = await Promise.all([
+  const [{ linked, available }, photos, history, { plan }] = await Promise.all([
     getPropertyOwners(property.id),
     getPropertyPhotos(property.id),
     getPropertyHistory(property.id),
+    getCurrentPlan(),
   ]);
 
   return (
@@ -75,7 +77,7 @@ async function PropertyDetail({ params }: { params: Promise<{ id: string }> }) {
         />
       </section>
       <section aria-label="Fotos do imóvel" className="mb-6 max-w-3xl">
-        <PropertyGallery propertyId={property.id} photos={photos} />
+        <PropertyGallery propertyId={property.id} photos={photos} maxPhotos={plan.limits.photosPerProperty} />
       </section>
       <section aria-label="Proprietários do imóvel" className="mb-10 max-w-3xl">
         <PropertyOwnersCard propertyId={property.id} linked={linked} available={available} />

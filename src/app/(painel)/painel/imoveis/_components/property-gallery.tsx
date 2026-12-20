@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowLeftIcon, ArrowRightIcon, ImageIcon, ImagePlusIcon, StarIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -17,12 +18,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getPhotoProblem, MAX_PHOTOS_PER_PROPERTY, PHOTO_BUCKET, PHOTO_TYPES } from "@/lib/property-photos";
+import { getPhotoProblem, PHOTO_BUCKET, PHOTO_TYPES } from "@/lib/property-photos";
 import { createClient } from "@/lib/supabase/client";
 import { confirmPhotoUpload, deletePhoto, movePhoto, requestPhotoUpload } from "../actions/property-photos";
 import type { PropertyPhoto } from "../data-access/get-property-photos";
 
-type PropertyGalleryProps = { propertyId: string; photos: PropertyPhoto[] };
+/** maxPhotos vem do plano do corretor (Spec 19); o servidor confere de novo a cada envio. */
+type PropertyGalleryProps = { propertyId: string; photos: PropertyPhoto[]; maxPhotos: number | null };
 
 /** Envia um arquivo: pede a URL assinada, manda direto ao Storage e confirma. Devolve o erro ou null. */
 async function uploadPhoto(propertyId: string, file: File) {
@@ -42,11 +44,11 @@ async function uploadPhoto(propertyId: string, file: File) {
 }
 
 /** Galeria do imóvel (Spec 08): enviar várias fotos, ordenar, escolher o destaque e remover. */
-export function PropertyGallery({ propertyId, photos }: PropertyGalleryProps) {
+export function PropertyGallery({ propertyId, photos, maxPhotos }: PropertyGalleryProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
   const [progress, setProgress] = useState<string | null>(null);
-  const isFull = photos.length >= MAX_PHOTOS_PER_PROPERTY;
+  const isFull = maxPhotos !== null && photos.length >= maxPhotos;
 
   function handleFiles(fileList: FileList | null) {
     const files = [...(fileList ?? [])];
@@ -82,7 +84,7 @@ export function PropertyGallery({ propertyId, photos }: PropertyGalleryProps) {
           <ImageIcon className="size-5 text-primary" aria-hidden="true" />
           <h2 className="font-semibold">Fotos</h2>
           <Badge variant="secondary">
-            {photos.length} de {MAX_PHOTOS_PER_PROPERTY}
+            {maxPhotos === null ? photos.length : `${photos.length} de ${maxPhotos}`}
           </Badge>
         </div>
         <input
@@ -106,6 +108,15 @@ export function PropertyGallery({ propertyId, photos }: PropertyGalleryProps) {
       <p className="mb-4 text-sm text-muted-foreground">
         JPG, PNG ou WebP, até 10 MB cada. A primeira foto é o destaque, usada como capa na vitrine.
       </p>
+      {isFull && (
+        <p className="mb-4 text-sm">
+          Este imóvel chegou ao limite de fotos do seu plano. Remova uma foto para enviar outra ou{" "}
+          <Link href="/painel/plano" className="font-medium text-primary hover:underline">
+            veja os planos
+          </Link>
+          .
+        </p>
+      )}
 
       {photos.length === 0 ? (
         <label

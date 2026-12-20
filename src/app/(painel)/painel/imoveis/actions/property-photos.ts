@@ -11,20 +11,16 @@ import {
   buildPhotoPath,
   getPhotoProblem,
   isOwnPhotoPath,
-  MAX_PHOTOS_PER_PROPERTY,
   PHOTO_BUCKET,
   reorderPhotos,
   type PhotoType,
 } from "@/lib/property-photos";
+import { getPlanSlotProblem, PlanLimitError, reservePlanSlot } from "@/lib/plan-usage";
 import { requireBroker } from "@/lib/session";
 import { revalidateShowcase } from "@/lib/showcase-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const NOT_FOUND: ActionResult = { success: false, message: "Imóvel ou foto não encontrado." };
-const LIMIT_REACHED: ActionResult = {
-  success: false,
-  message: `O imóvel já tem ${MAX_PHOTOS_PER_PROPERTY} fotos, o limite atual. Remova alguma para enviar outra.`,
-};
 
 /** O imóvel existe na carteira da sessão? */
 async function ownsProperty(brokerId: string, propertyId: string) {
@@ -36,8 +32,8 @@ async function ownsProperty(brokerId: string, propertyId: string) {
   return Boolean(property);
 }
 
-async function countPhotos(brokerId: string, propertyId: string) {
-  const [row] = await db
+async function countPhotos(executor: Pick<typeof db, "select">, brokerId: string, propertyId: string) {
+  const [row] = await executor
     .select({ total: count() })
     .from(propertyPhotos)
     .where(and(eq(propertyPhotos.propertyId, propertyId), eq(propertyPhotos.brokerId, brokerId)));
@@ -57,7 +53,8 @@ export async function requestPhotoUpload(
 
   const problem = getPhotoProblem(String(file?.type), Number(file?.size));
   if (problem) return { success: false, message: problem };
-  if ((await countPhotos(broker.id, propertyId)) >= MAX_PHOTOS_PER_PROPERTY) return LIMIT_REACHED;
+  const limitProblem = await getPlanSlotProblem(broker.id, "photosPerProperty", propertyId);
+  if (limitProblem) return { success: false, message: limitProblem, code: "plan_limit" };
 
   const path = buildPhotoPath(broker.id, propertyId, randomUUID(), file.type as PhotoType);
   const { data, error } = await createAdminClient().storage.from(PHOTO_BUCKET).createSignedUploadUrl(path);
@@ -79,17 +76,17 @@ export async function confirmPhotoUpload(propertyId: string, path: string): Prom
   const { data: exists } = await storage.exists(path);
   if (!exists) return { success: false, message: "O arquivo não chegou ao armazenamento. Envie de novo." };
 
-  const total = await countPhotos(broker.id, propertyId);
-  if (total >= MAX_PHOTOS_PER_PROPERTY) {
-    await storage.remove([path]);
-    return LIMIT_REACHED;
-  }
-
   try {
-    await db.insert(propertyPhotos).values({ propertyId, brokerId: broker.id, storagePath: path, position: total });
+    await db.transaction(async (tx) => {
+      // O limite é reconferido com trava: dois envios simultâneos não passam juntos do plano.
+      await reservePlanSlot(tx, broker.id, "photosPerProperty", propertyId);
+      const position = await countPhotos(tx, broker.id, propertyId);
+      await tx.insert(propertyPhotos).values({ propertyId, brokerId: broker.id, storagePath: path, position });
+    });
   } catch (error) {
     // Sem registro no banco, o arquivo não pode ficar perdido no Storage.
     await storage.remove([path]);
+    if (error instanceof PlanLimitError) return { success: false, message: error.message, code: "plan_limit" };
     console.error("confirmPhotoUpload", error);
     return { success: false, message: "Não foi possível salvar a foto. Envie de novo." };
   }

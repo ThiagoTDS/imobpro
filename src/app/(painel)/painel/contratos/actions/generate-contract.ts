@@ -8,6 +8,7 @@ import { contracts, leads, properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { contractSchema, TEMPLATE_VERSION, type ContractInput, type ContractSnapshot } from "@/lib/contracts";
 import { notify } from "@/lib/notify";
+import { getPlanSlotProblem, PlanLimitError, reservePlanSlot } from "@/lib/plan-usage";
 import { includesRent, includesSale } from "@/lib/property-options";
 import { requireBroker } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -42,6 +43,10 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
     if (!lead) return { success: false, message: "Interessado não encontrado." };
   }
 
+  // Antes de gerar e enviar o PDF: não faz trabalho que o limite do plano recusaria.
+  const limitProblem = await getPlanSlotProblem(broker.id, "contractsPerMonth");
+  if (limitProblem) return { success: false, message: limitProblem, code: "plan_limit" };
+
   const { reviewed: _reviewed, leadId, propertyId, ...printed } = data;
   const snapshot: ContractSnapshot = {
     ...printed,
@@ -64,6 +69,7 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
 
   try {
     await db.transaction(async (tx) => {
+      await reservePlanSlot(tx, broker.id, "contractsPerMonth");
       await tx.insert(contracts).values({
         id,
         brokerId: broker.id,
@@ -90,9 +96,10 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
       ]);
     });
   } catch (error) {
-    console.error("generateContract insert", error instanceof Error ? error.message : error);
     const removed = await storage.remove([storagePath]);
     if (removed.error) console.error("generateContract cleanup", storagePath, removed.error.message);
+    if (error instanceof PlanLimitError) return { success: false, message: error.message, code: "plan_limit" };
+    console.error("generateContract insert", error instanceof Error ? error.message : error);
     return { success: false, message: "Não foi possível registrar o contrato. Tente de novo." };
   }
 

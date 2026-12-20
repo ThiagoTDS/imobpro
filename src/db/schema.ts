@@ -311,3 +311,38 @@ export const contracts = pgTable("contracts", {
 });
 
 export type Contract = typeof contracts.$inferSelect;
+
+/** supabase/0016_plans_subscriptions.sql. Sem linha = plano gratuito. */
+export const subscriptionStatusEnum = pgEnum("subscription_status", ["pending", "active", "past_due", "canceled"]);
+
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  brokerId: uuid("broker_id").notNull().unique(),
+  planCode: text("plan_code").notNull(),
+  status: subscriptionStatusEnum("status").notNull(),
+  provider: text("provider").notNull(),
+  providerCustomerId: text("provider_customer_id"),
+  providerSubscriptionId: text("provider_subscription_id").unique(),
+  currentPeriodStart: timestamp("current_period_start", { withTimezone: true }),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  canceledAt: timestamp("canceled_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type Subscription = typeof subscriptions.$inferSelect;
+
+/** Histórico de cobranças: só inclusão (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
+export const billingEvents = pgTable("billing_events", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  brokerId: uuid("broker_id").notNull(),
+  provider: text("provider").notNull(),
+  providerEventId: text("provider_event_id").notNull().unique(),
+  type: text("type").notNull(),
+  amountCents: integer("amount_cents"),
+  currency: char("currency", { length: 3 }),
+  status: text("status"),
+  periodEnd: timestamp("period_end", { withTimezone: true }),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

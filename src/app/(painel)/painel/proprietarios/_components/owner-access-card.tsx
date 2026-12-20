@@ -14,12 +14,14 @@ type OwnerAccessCardProps = {
   status: InviteStatus;
   hasEmail: boolean;
   isArchived: boolean;
+  /** Portal faz parte do plano pago (D12); acesso já ativo continua valendo. */
+  canInvite: boolean;
 };
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Acesso do proprietário ao portal (Spec 05): convidar, reenviar e cancelar convite. */
-export function OwnerAccessCard({ ownerId, status, hasEmail, isArchived }: OwnerAccessCardProps) {
+export function OwnerAccessCard({ ownerId, status, hasEmail, isArchived, canInvite }: OwnerAccessCardProps) {
   const [isPending, startTransition] = useTransition();
 
   function run(action: () => Promise<{ success: boolean; message?: string }>) {
@@ -47,7 +49,9 @@ export function OwnerAccessCard({ ownerId, status, hasEmail, isArchived }: Owner
     none: "Convide o proprietário para acompanhar os imóveis dele num portal só de consulta. O convite é opcional.",
   }[status.kind];
 
-  const blockReason = isArchived
+  const blockReason = !canInvite
+    ? "Convidar proprietários para o portal faz parte do plano Profissional. Veja em Plano."
+    : isArchived
     ? "Reative o proprietário para enviar convites."
     : !hasEmail
       ? "Cadastre o e-mail do proprietário para enviar o convite."

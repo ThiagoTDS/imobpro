@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { ownerInvites, owners } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { generateInviteToken, INVITE_TTL_MS } from "@/lib/invite-token";
+import { hasPlanFeature } from "@/lib/plan-usage";
+import { featureMessage } from "@/lib/plans";
 import { requireBroker } from "@/lib/session";
 import { createAdminClient, createStatelessClient } from "@/lib/supabase/admin";
 import { ownerIdSchema } from "../schema";
@@ -19,6 +21,10 @@ const NOT_FOUND: ActionResult = { success: false, message: "Proprietário não e
 export async function inviteOwner(ownerId: string): Promise<ActionResult> {
   const { broker } = await requireBroker();
   if (!ownerIdSchema.safeParse(ownerId).success) return NOT_FOUND;
+  // Convites já aceitos continuam valendo no gratuito; só novos convites dependem do plano (D12).
+  if (!(await hasPlanFeature(broker.id, "ownerPortal"))) {
+    return { success: false, message: featureMessage("ownerPortal"), code: "plan_limit" };
+  }
 
   const owner = await db.query.owners.findFirst({
     where: and(eq(owners.id, ownerId), eq(owners.brokerId, broker.id)),

@@ -14,6 +14,7 @@ import { getOwner } from "../data-access/get-owner";
 import { getLatestOwnerInvite } from "../data-access/get-owner-invite";
 import { getOwnerProperties } from "../data-access/get-owner-properties";
 import { getInviteStatus } from "../invite-status";
+import { getCurrentPlan } from "@/lib/plan-usage";
 
 export const metadata: Metadata = { title: "Proprietário" };
 
@@ -22,9 +23,10 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await getOwner(id);
   const isArchived = owner.archivedAt !== null;
-  const [latestInvite, ownerProperties] = await Promise.all([
+  const [latestInvite, ownerProperties, { plan }] = await Promise.all([
     getLatestOwnerInvite(owner.id),
     getOwnerProperties(owner.id),
+    getCurrentPlan(),
   ]);
   const inviteStatus = getInviteStatus(owner.userId !== null, latestInvite);
 
@@ -65,6 +67,7 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
           status={inviteStatus}
           hasEmail={Boolean(owner.email)}
           isArchived={isArchived}
+          canInvite={plan.features.ownerPortal}
         />
       </section>
 

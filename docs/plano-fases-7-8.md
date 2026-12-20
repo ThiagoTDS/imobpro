@@ -438,11 +438,16 @@ Notificações por WhatsApp, e-mail marketing e automações configuráveis (for
 - [x] **Decisões:** D1 a D17 aprovadas como propostas em 20/12/2026. D6 vale como limite provisório; D7 (provedor de pagamento) segue em aberto e bloqueia a Spec 19b
 - [ ] **Fase 7 — Planos, notificações e preparação comercial**
   - [x] Spec 18 — Notificações no painel e por e-mail: código pronto em 20/12 (eventos, sino no portal, `/painel/notificacoes`, `/portal/notificacoes`, preferências, fila de e-mail pelo Resend, cron diário). `0015` executado em 20/12. Validado no navegador: novo interessado pela vitrine gera notificação no painel com e-mail na fila (`pending`), abrir marca como lida e leva ao interessado, preferências gravam e voltam, painel e portal mostram só os tipos de cada área, tela em 375 px, cron responde 401 sem o segredo. **Falta:** configurar Resend e testar o envio real e a falha de envio; testar convite aceito e status (nenhum proprietário tem portal ainda, depende do SMTP e dos templates da Spec 05) e contrato gerado
-  - [ ] Spec 19a — Planos e limites (sem provedor)
+  - [x] Spec 19a — Planos e limites (sem provedor): código pronto e `0016` executado em 20/12. Validado no build de produção: conta de teste no gratuito com 16 imóveis ativos vê o aviso de limite e não o formulário em "Cadastrar imóvel"; relatórios escondem a exportação e a rota responde 403; card do proprietário bloqueia o convite; `/painel/plano` mostra uso, comparação e histórico vazio, sem rolagem lateral em 375 px. Com uma assinatura `pro` temporária (já removida), o cadastro e a exportação liberam e a página mostra o vencimento. **Falta:** testar pela interface o bloqueio na action (corrida com duas abas), a notificação de 80% e 100% e a cota de contratos ao chegar em 3
   - [ ] Spec 19b — Contratação, webhook e ciclo da assinatura (depende de D7 e D8)
 - [ ] **Fase 8 — Qualidade e preparação para lançamento**
   - [ ] Spec 20 — Arquivamento, exclusão controlada e integridade dos registros
   - [ ] Spec 21 — Validação de responsividade, permissões e fluxos completos
+
+Desvios da Spec 19a:
+- "Plano" entra no menu lateral do painel, e não no menu do usuário, porque o painel já organiza tudo por ali.
+- Fotos não geram notificação de limite: o aviso aparece na própria galeria, na hora do envio.
+- Assinatura `active` com o período vencido também ganha os 7 dias de carência, como a `past_due`, para um webhook atrasado não rebaixar o corretor.
 
 Desvios da Spec 18:
 - As preferências de e-mail ficam na própria página de notificações (`/painel/notificacoes#preferencias` e `/portal/notificacoes#preferencias`), e não no perfil, para haver um só lugar no painel e no portal.
