@@ -648,7 +648,7 @@ Perfil do corretor e isolamento da conta.
 **Objetivo:** permitir organizar os proprietários e preparar o acesso
 opcional ao portal.
 
-**Status:** ✅ Concluída (Spec 04 na `main` pelo PR #2; Spec 05 no PR #3). Falta validar o aceite do convite do proprietário.
+**Status:** ✅ Concluída (Spec 04 na `main` pelo PR #2; Spec 05 pelo PR #3). Falta validar o aceite do convite do proprietário.
 
 Specs: - Spec 04 --- Cadastro e gestão de proprietários. - Spec 05 ---
 Convite e portal de consulta do proprietário.
@@ -657,7 +657,7 @@ Convite e portal de consulta do proprietário.
 
 **Objetivo:** construir o núcleo da carteira imobiliária.
 
-**Status:** ✅ Concluída (PR #3, aguardando merge).
+**Status:** ✅ Concluída (na `main`, PR #3).
 
 Specs: - Spec 06 --- Cadastro e edição de imóveis. - Spec 07 ---
 Relacionamento de imóveis e coproprietários. - Spec 08 --- Galeria e
@@ -669,7 +669,7 @@ movimentações dos imóveis.
 
 **Objetivo:** divulgar os imóveis e receber contatos.
 
-**Status:** ✅ Concluída (PR #3, aguardando merge).
+**Status:** ✅ Concluída (na `main`, PR #3).
 
 Specs: - Spec 11 --- Vitrine pública exclusiva do corretor. - Spec 12
 --- Pesquisa, filtros e detalhes do imóvel. - Spec 13 --- Contato por
@@ -679,7 +679,7 @@ WhatsApp e formulário de interesse.
 
 **Objetivo:** permitir acompanhar interessados e preparar documentos.
 
-**Status:** ✅ Concluída (PR #3, aguardando merge).
+**Status:** ✅ Concluída (na `main`, PR #3).
 
 Specs: - Spec 14 --- CRM e gestão de interessados. - Spec 15 --- Modelos
 e geração de contratos em PDF.
@@ -688,7 +688,7 @@ e geração de contratos em PDF.
 
 **Objetivo:** oferecer visão gerencial da carteira.
 
-**Status:** ✅ Concluída (PR #3, aguardando merge).
+**Status:** ✅ Concluída (na `main`, PR #3).
 
 Specs: - Spec 16 --- Dashboard e indicadores clicáveis. - Spec 17 ---
 Relatórios gerenciais e exportações.
