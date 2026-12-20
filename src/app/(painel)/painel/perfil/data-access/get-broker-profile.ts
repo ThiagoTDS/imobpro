@@ -11,6 +11,7 @@ export async function getBrokerProfile() {
     phone: broker.phone ?? "",
     whatsapp: broker.whatsapp ?? "",
     slug: broker.slug ?? "",
+    creci: broker.creci ?? "",
   };
 }
 

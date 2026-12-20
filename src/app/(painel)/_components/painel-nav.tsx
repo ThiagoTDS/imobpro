@@ -3,17 +3,19 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2Icon, HouseIcon, MenuIcon, UserRoundIcon, UsersIcon } from "lucide-react";
+import { BarChart3Icon, Building2Icon, FileTextIcon, HouseIcon, MenuIcon, UserRoundIcon, UserRoundSearchIcon, UsersIcon } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-// Só as áreas já implementadas; cada fase acrescenta as suas (Interessados, Contratos...).
 const NAV_ITEMS = [
   { href: "/painel", label: "Início", icon: HouseIcon },
   { href: "/painel/imoveis", label: "Imóveis", icon: Building2Icon },
   { href: "/painel/proprietarios", label: "Proprietários", icon: UsersIcon },
+  { href: "/painel/interessados", label: "Interessados", icon: UserRoundSearchIcon },
+  { href: "/painel/contratos", label: "Contratos", icon: FileTextIcon },
+  { href: "/painel/relatorios", label: "Relatórios", icon: BarChart3Icon },
   { href: "/painel/perfil", label: "Perfil", icon: UserRoundIcon },
 ];
 
@@ -58,10 +60,13 @@ function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate
 }
 
 /** `footer` recebe o menu do usuário (Server Component), renderizado no layout. */
-export function SidebarNav({ footer }: { footer: React.ReactNode }) {
+export function SidebarNav({ footer, actions }: { footer: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-8 bg-sidebar px-4 py-6 text-sidebar-foreground lg:flex">
-      <Logo href="/painel" className="px-3 text-white" />
+      <div className="flex items-center justify-between gap-2">
+        <Logo href="/painel" className="px-3 text-white" />
+        {actions}
+      </div>
       <NavLinks />
       <div className="mt-auto border-t border-sidebar-border px-3 pt-4">{footer}</div>
     </aside>

@@ -31,6 +31,7 @@ create policy brokers_select_own on public.brokers
   for select to authenticated
   using ((select auth.uid()) = id);
 
+-- Escritas pela API e leitura pelo proprietário revogadas em 0010_rls_hardening.sql.
 create policy brokers_update_own on public.brokers
   for update to authenticated
   using ((select auth.uid()) = id)

@@ -45,6 +45,7 @@ create policy owners_broker_select on public.owners
   for select to authenticated
   using ((select auth.uid()) = broker_id);
 
+-- Escritas pela API e leitura pelo proprietário revogadas em 0010_rls_hardening.sql.
 create policy owners_broker_insert on public.owners
   for insert to authenticated
   with check ((select auth.uid()) = broker_id);

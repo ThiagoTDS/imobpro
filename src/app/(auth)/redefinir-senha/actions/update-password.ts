@@ -20,7 +20,11 @@ export async function updatePassword(input: NewPasswordInput): Promise<ActionRes
     return { success: false, message: "Seu link expirou. Peça um novo em Recuperar senha." };
   }
 
-  const { error } = await supabase.auth.updateUser({ password: validation.data.password });
+  // password_set: um convidado que recuperou a senha não precisa criar outra ao aceitar convites.
+  const { error } = await supabase.auth.updateUser({
+    password: validation.data.password,
+    data: { password_set: true },
+  });
   if (error) {
     return { success: false, message: translateAuthError(error) };
   }

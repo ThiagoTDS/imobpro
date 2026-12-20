@@ -29,6 +29,7 @@ create policy property_photos_broker_select on public.property_photos
   for select to authenticated
   using ((select auth.uid()) = broker_id);
 
+-- Escritas pela API e leitura pelo proprietário revogadas em 0010_rls_hardening.sql.
 create policy property_photos_broker_insert on public.property_photos
   for insert to authenticated
   with check ((select auth.uid()) = broker_id);

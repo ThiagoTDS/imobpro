@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { db } from "@/db";
-import { brokers } from "@/db/schema";
+import { brokers, owners } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -42,4 +42,23 @@ export const requireBroker = cache(async () => {
   }
 
   return { userId: user.id, email: user.email ?? "", broker };
+});
+
+/**
+ * Porta de entrada do portal do proprietário: registros de proprietário ligados à conta logada
+ * (um por carteira de corretor), sem os arquivados. Lista vazia = conta sem acesso ao portal.
+ * Toda query do portal DEVE partir destes `ownerIds`, nunca de um id vindo da URL.
+ */
+export const getOwnerAccess = cache(async () => {
+  const user = await requireAuth();
+
+  const links = await db
+    .select({ ownerId: owners.id, brokerName: brokers.fullName })
+    .from(owners)
+    .innerJoin(brokers, eq(brokers.id, owners.brokerId))
+    .where(and(eq(owners.userId, user.id), isNull(owners.archivedAt)));
+
+  const isBroker = Boolean(await db.query.brokers.findFirst({ where: eq(brokers.id, user.id), columns: { id: true } }));
+
+  return { userId: user.id, links, ownerIds: links.map((link) => link.ownerId), isBroker };
 });

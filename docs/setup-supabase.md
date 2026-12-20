@@ -13,6 +13,7 @@ Copie `.env.example` para `.env.local` na raiz do projeto e preencha:
 | `SUPABASE_SECRET_KEY` | Project Settings > API Keys > Secret key (`sb_secret_...`). Só servidor. |
 | `DATABASE_URL` | Botão **Connect** > Transaction pooler (porta 6543). Troque `[YOUR-PASSWORD]` pela senha do banco. |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em desenvolvimento |
+| `RATE_LIMIT_SECRET` | Segredo do limite de envios do formulário público (Spec 13), com pelo menos 32 caracteres. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Só servidor. |
 
 `SUPABASE_SECRET_KEY` e `DATABASE_URL` só são usadas a partir da Spec 03 e da Spec 05. Sem as duas primeiras variáveis o app não abre, porque o proxy precisa delas em toda página.
 
@@ -46,7 +47,24 @@ Os links precisam passar por `/auth/confirm` com `token_hash`. O link padrão (`
 <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/redefinir-senha">Criar nova senha</a></p>
 ```
 
-Os templates **Invite user** e **Magic link** são configurados na Spec 05.
+**Invite user** (convite do portal para quem ainda não tem conta; Spec 05)
+
+```html
+<h2>Você foi convidado para o ImobiPro</h2>
+<p>Seu corretor convidou você para consultar os seus imóveis no portal do proprietário. O portal é só de consulta.</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite">Aceitar convite e criar senha</a></p>
+<p>O link vale por 7 dias.</p>
+```
+
+**Magic link** (convite do portal para quem já tem conta no ImobiPro; Spec 05)
+
+```html
+<h2>Convite para o portal do proprietário</h2>
+<p>Seu corretor convidou você para consultar os seus imóveis no ImobiPro.</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=magiclink">Aceitar convite</a></p>
+```
+
+Nos dois, o `{{ .RedirectTo }}` já traz `/convite/aceitar?token=...`, por isso o link continua com `&`. Se o `RedirectTo` não estiver liberado em **Redirect URLs** (item 3), o Supabase troca pelo Site URL e o link quebra.
 
 ## 5. Limite de e-mails
 
@@ -54,7 +72,9 @@ O serviço de e-mail nativo do Supabase envia poucos e-mails por hora e serve s�
 
 ## 6. Arquivos SQL
 
-Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md`).
+Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md` e `docs/plano-fases-4-6.md`).
+
+O `0010_rls_hardening.sql` deixa a API do Supabase (publishable key) só com as leituras do corretor sobre a própria carteira: nenhuma escrita e nenhuma leitura do proprietário por ela. O app não depende dessas permissões, porque tudo passa pelo servidor. Não recrie políticas de escrita nas tabelas.
 
 ### Contas criadas antes do `0002_brokers.sql`
 

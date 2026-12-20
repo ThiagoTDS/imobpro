@@ -145,6 +145,7 @@ create policy properties_broker_select on public.properties
   for select to authenticated
   using ((select auth.uid()) = broker_id);
 
+-- Escritas pela API e leitura pelo proprietário revogadas em 0010_rls_hardening.sql.
 create policy properties_broker_insert on public.properties
   for insert to authenticated
   with check ((select auth.uid()) = broker_id);

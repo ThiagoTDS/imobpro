@@ -8,6 +8,7 @@ import { FormInput } from "@/components/form-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { formatPhone } from "@/lib/format";
 import { applyActionErrors } from "@/lib/form-errors";
 import { slugify } from "@/lib/validators";
 import { updateProfile } from "../actions/update-profile";
@@ -22,9 +23,10 @@ export function ProfileForm({ profile }: { profile: BrokerProfile }) {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       fullName: profile.fullName,
-      phone: profile.phone,
-      whatsapp: profile.whatsapp,
+      phone: formatPhone(profile.phone),
+      whatsapp: formatPhone(profile.whatsapp),
       slug: profile.slug,
+      creci: profile.creci,
     },
   });
   const slugPreview = slugify(useWatch({ control: form.control, name: "slug" }) ?? "");
@@ -77,6 +79,14 @@ export function ProfileForm({ profile }: { profile: BrokerProfile }) {
               ? `Sua vitrine ficará em ${SITE_HOST}/c/${slugPreview}`
               : "Escolha o nome que aparece no link da sua vitrine. Acentos e espaços são ajustados ao salvar."
           }
+        />
+        <FormInput
+          control={form.control}
+          name="creci"
+          label="CRECI"
+          placeholder="12345-F"
+          autoCapitalize="characters"
+          description="Opcional. Aparece nos contratos gerados."
         />
         <Button type="submit" disabled={isPending} className="w-fit">
           {isPending ? "Salvando..." : "Salvar perfil"}

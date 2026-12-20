@@ -12,8 +12,11 @@ export async function requestPasswordReset(input: EmailOnlyInput): Promise<Actio
   }
 
   const supabase = await createClient();
-  // O link do e-mail vem do template "Reset password" (type=recovery&next=/redefinir-senha).
-  const { error } = await supabase.auth.resetPasswordForEmail(validation.data.email);
+  // Com o template customizado, o link usa token_hash; com o template padrão do Supabase, ele volta
+  // para este redirectTo com ?code= (PKCE, válido no mesmo navegador). /auth/confirm trata os dois.
+  const { error } = await supabase.auth.resetPasswordForEmail(validation.data.email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/redefinir-senha`,
+  });
 
   // Só o limite de envio é mostrado; nunca revelamos se o e-mail tem conta.
   if (error?.code?.startsWith("over_")) {
