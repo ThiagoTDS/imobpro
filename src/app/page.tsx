@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KeyRoundIcon, StoreIcon, UsersIcon } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Badge } from "@/components/ui/badge";
+import { DemoAccess } from "@/components/demo-access";
 import { Button } from "@/components/ui/button";
 
 const FEATURES = [
@@ -105,6 +106,7 @@ export default function HomePage() {
                 <Link href="/entrar">Já tenho conta</Link>
               </Button>
             </div>
+            <DemoAccess className="mt-6 max-w-xl" />
           </div>
           <ListingPreview />
         </section>

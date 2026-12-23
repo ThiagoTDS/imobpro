@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { db } from "@/db";
 import { ownerInvites, owners } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
+import { isDemoEnabled } from "@/lib/demo";
 import { generateInviteToken, INVITE_TTL_MS } from "@/lib/invite-token";
 import { hasPlanFeature } from "@/lib/plan-usage";
 import { featureMessage } from "@/lib/plans";
@@ -21,6 +22,10 @@ const NOT_FOUND: ActionResult = { success: false, message: "Proprietário não e
 export async function inviteOwner(ownerId: string): Promise<ActionResult> {
   const { broker } = await requireBroker();
   if (!ownerIdSchema.safeParse(ownerId).success) return NOT_FOUND;
+  // A demonstração roda sem envio de e-mail (docs/demo.md): o convite não teria como chegar.
+  if (isDemoEnabled()) {
+    return { success: false, message: "Na demonstração o convite por e-mail fica desligado. Use \"Ver como proprietário\" na página inicial." };
+  }
   // Convites já aceitos continuam valendo no gratuito; só novos convites dependem do plano (D12).
   if (!(await hasPlanFeature(broker.id, "ownerPortal"))) {
     return { success: false, message: featureMessage("ownerPortal"), code: "plan_limit" };
