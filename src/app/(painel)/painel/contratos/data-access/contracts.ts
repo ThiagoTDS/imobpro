@@ -76,6 +76,7 @@ export async function getContractPrefill(propertyId: string) {
   const [propertyOwnerRows, leadRows] = await Promise.all([
     db
       .select({
+        id: owners.id,
         name: owners.name,
         document: owners.document,
         rg: owners.rg,

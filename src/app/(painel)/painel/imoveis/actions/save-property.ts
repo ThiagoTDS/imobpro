@@ -1,18 +1,19 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, getUniqueViolation } from "@/db";
 import { properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
+import { PlanLimitError, reservePlanSlot } from "@/lib/plan-usage";
 import { diffPropertyChanges } from "@/lib/property-history";
 import { requireBroker } from "@/lib/session";
 import { revalidateShowcase } from "@/lib/showcase-cache";
 import { recordHistory } from "../record-history";
 import { DUPLICATE_CODE_ERROR, propertyIdSchema, propertySchema, toPropertyRow, type PropertyInput } from "../schema";
 
-const NOT_FOUND: ActionResult = { success: false, message: "Imóvel não encontrado." };
+const NOT_FOUND: ActionResult = { success: false, message: "Imóvel não encontrado ou arquivado. Reative o imóvel para editar." };
 
 /** Interrompe a transação quando o imóvel não é da carteira (desfaz tudo, inclusive o histórico). */
 class PropertyNotFoundError extends Error {}
@@ -30,6 +31,7 @@ const trackedColumns = {
 
 function handleSaveError(error: unknown, action: string): ActionResult {
   if (error instanceof PropertyNotFoundError) return NOT_FOUND;
+  if (error instanceof PlanLimitError) return { success: false, message: error.message, code: "plan_limit" };
   if (getUniqueViolation(error) === "properties_broker_id_code_key") {
     return { success: false, errors: DUPLICATE_CODE_ERROR };
   }
@@ -47,6 +49,7 @@ export async function createProperty(input: PropertyInput): Promise<ActionResult
 
   try {
     const created = await db.transaction(async (tx) => {
+      await reservePlanSlot(tx, broker.id, "activeProperties");
       // Código vazio: o trigger set_property_code gera o próximo IMV-NNNN livre da carteira.
       const [row] = await tx
         .insert(properties)
@@ -80,7 +83,8 @@ export async function updateProperty(id: string, input: PropertyInput): Promise<
       const [before] = await tx
         .select(trackedColumns)
         .from(properties)
-        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id)))
+        // Arquivado é somente leitura (D13): a conferência fica no servidor, não só na tela.
+        .where(and(eq(properties.id, id), eq(properties.brokerId, broker.id), isNull(properties.archivedAt)))
         .for("update");
       if (!before) throw new PropertyNotFoundError();
 
@@ -115,6 +119,8 @@ export async function setPropertyArchived(id: string, archived: boolean): Promis
         .for("update");
       if (!current) throw new PropertyNotFoundError();
       if ((current.archivedAt !== null) === archived) return; // já está assim: sem evento repetido
+      // Reativar volta a contar no limite: sem isso, arquivar, cadastrar e reativar passaria do plano.
+      if (!archived) await reservePlanSlot(tx, broker.id, "activeProperties");
 
       await tx
         .update(properties)

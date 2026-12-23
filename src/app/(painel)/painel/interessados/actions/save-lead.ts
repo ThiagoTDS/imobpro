@@ -8,7 +8,7 @@ import { leadProperties, leads, properties } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { requireBroker } from "@/lib/session";
 import { recordLeadActivity } from "../record-activity";
-import { LEAD_NOT_FOUND, leadIdSchema, leadSchema, newLeadSchema, type LeadInput, type NewLeadInput } from "../schema";
+import { LEAD_LOCKED, LEAD_NOT_FOUND, leadIdSchema, leadSchema, newLeadSchema, type LeadInput, type NewLeadInput } from "../schema";
 
 /** Cadastro manual (origem "manual", status "novo"). Imóveis só da carteira e ativos. */
 export async function createLead(input: NewLeadInput): Promise<ActionResult & { id?: string }> {
@@ -57,9 +57,9 @@ export async function updateLead(id: string, input: LeadInput): Promise<ActionRe
   const updated = await db
     .update(leads)
     .set({ name, phone, email: email || null })
-    .where(and(eq(leads.id, id), eq(leads.brokerId, broker.id)))
+    .where(and(eq(leads.id, id), eq(leads.brokerId, broker.id), isNull(leads.archivedAt)))
     .returning({ id: leads.id });
-  if (updated.length === 0) return LEAD_NOT_FOUND;
+  if (updated.length === 0) return LEAD_LOCKED;
 
   refresh();
   return { success: true, message: "Dados atualizados." };

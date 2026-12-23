@@ -9,12 +9,12 @@ type UserMenuProps = { name: string; email: string; className?: string };
 /** Nome do usuário + botão Sair. Herda a cor do texto do container. */
 function UserMenu({ name, email, className }: UserMenuProps) {
   return (
-    <div className={cn("flex items-center justify-between gap-3", className)}>
+    <div className={cn("flex min-w-0 items-center justify-between gap-3", className)}>
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{name}</p>
         <p className="truncate text-xs opacity-70">{email}</p>
       </div>
-      <form action={signOut}>
+      <form action={signOut} className="shrink-0">
         <button
           type="submit"
           className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current"

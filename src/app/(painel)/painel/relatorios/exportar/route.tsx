@@ -1,5 +1,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import ExcelJS from "exceljs";
+import { hasPlanFeature } from "@/lib/plan-usage";
+import { featureMessage } from "@/lib/plans";
 import { requireBroker } from "@/lib/session";
 import { escapeSpreadsheetText } from "@/lib/spreadsheet";
 import { getReport, type Report } from "../data-access/reports";
@@ -9,6 +11,12 @@ import { ReportPdf } from "../templates/report-pdf";
 /** Exportação dos relatórios (PDF ou Excel) com os mesmos parâmetros e a mesma função de dados da tela. */
 export async function GET(request: Request) {
   const { broker } = await requireBroker();
+  if (!(await hasPlanFeature(broker.id, "reportExport"))) {
+    return new Response(featureMessage("reportExport"), {
+      status: 403,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store" },
+    });
+  }
   const search = Object.fromEntries(new URL(request.url).searchParams);
   const { type, params } = parseReportParams(search);
   const format = search.formato;

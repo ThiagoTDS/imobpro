@@ -4,9 +4,10 @@ import { and, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { brokers, leadActivities, leadProperties, leads, notifications, properties, publicFormSubmissions } from "@/db/schema";
+import { brokers, leadActivities, leadProperties, leads, properties, publicFormSubmissions } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { SHOWCASE_ACTOR_NAME } from "@/lib/lead-options";
+import { notify } from "@/lib/notify";
 import { hashClientIp } from "@/lib/rate-limit";
 import { isValidSlug } from "@/lib/showcase";
 import { interestSchema, type InterestInput } from "../interest-schema";
@@ -116,7 +117,7 @@ export async function submitInterest(slug: string, propertyId: string, input: In
         .onConflictDoNothing()
         .returning({ leadId: leadProperties.leadId });
 
-      await tx.insert(leadActivities).values({
+      const [activity] = await tx.insert(leadActivities).values({
         leadId,
         brokerId,
         kind: existing ? "contact_received" : "created",
@@ -125,7 +126,7 @@ export async function submitInterest(slug: string, propertyId: string, input: In
         propertyId: target.propertyId,
         actorId: null,
         actorName: SHOWCASE_ACTOR_NAME,
-      });
+      }).returning({ id: leadActivities.id });
       if (existing && linked.length > 0) {
         await tx.insert(leadActivities).values({
           leadId,
@@ -137,12 +138,15 @@ export async function submitInterest(slug: string, propertyId: string, input: In
         });
       }
 
-      await tx.insert(notifications).values({
-        recipientId: brokerId,
-        type: "new_lead",
-        title: `${existing ? "Novo contato" : "Novo interessado"}: ${name.slice(0, 80)} – ${target.code}`,
-        link: `/painel/interessados/${leadId}`,
-      });
+      await notify(tx, [
+        {
+          recipientId: brokerId,
+          type: "new_lead",
+          title: `${existing ? "Novo contato" : "Novo interessado"}: ${name.slice(0, 80)} – ${target.code}`,
+          link: `/painel/interessados/${leadId}`,
+          dedupeKey: `new_lead:${activity.id}`,
+        },
+      ]);
     });
   } catch (error) {
     // Só o erro: nome, telefone e mensagem do visitante não vão para o log.

@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/empty-state";
 import { PageSkeleton } from "@/components/loading-skeleton";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { ArchiveOwnerButton } from "../_components/archive-owner-button";
 import { BackToOwners } from "../_components/back-link";
 import { OwnerAccessCard } from "../_components/owner-access-card";
 import { OwnerForm } from "../_components/owner-form";
@@ -14,6 +13,16 @@ import { getOwner } from "../data-access/get-owner";
 import { getLatestOwnerInvite } from "../data-access/get-owner-invite";
 import { getOwnerProperties } from "../data-access/get-owner-properties";
 import { getInviteStatus } from "../invite-status";
+import { getCurrentPlan } from "@/lib/plan-usage";
+import { ArchiveToggle } from "@/components/archive-toggle";
+import { ArchivedBanner } from "@/components/archived-banner";
+import { DeletionZone } from "@/components/deletion-zone";
+import { TypedConfirmButton } from "@/components/typed-confirm-button";
+import { db } from "@/db";
+import { getOwnerDeletionBlockers, getSoleOwnedPropertyCodes } from "@/lib/deletion";
+import { requireBroker } from "@/lib/session";
+import { deleteOwner } from "../actions/delete-owner";
+import { setOwnerArchived } from "../actions/set-owner-archived";
 
 export const metadata: Metadata = { title: "Proprietário" };
 
@@ -22,10 +31,30 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await getOwner(id);
   const isArchived = owner.archivedAt !== null;
-  const [latestInvite, ownerProperties] = await Promise.all([
+  const { broker } = await requireBroker();
+  const [latestInvite, ownerProperties, { plan }, soleOwned, blockers] = await Promise.all([
     getLatestOwnerInvite(owner.id),
     getOwnerProperties(owner.id),
+    getCurrentPlan(),
+    isArchived ? [] : getSoleOwnedPropertyCodes(broker.id, owner.id),
+    isArchived ? getOwnerDeletionBlockers(db, broker.id, owner.id) : [],
   ]);
+  const hasPortal = owner.userId !== null;
+  const archiveNotes = isArchived
+    ? [
+        "Volta para a lista principal e pode ser editado e vinculado a imóveis.",
+        ...(hasPortal ? ["O acesso ao portal volta a valer."] : []),
+      ]
+    : [
+        "Sai da lista principal; fica na aba Arquivados, só para consulta.",
+        ...(hasPortal ? ["O acesso ao portal fica suspenso enquanto estiver arquivado."] : []),
+        "Convites pendentes são cancelados.",
+        ...(soleOwned.length > 0
+          ? [
+              `${soleOwned.length === 1 ? "O imóvel" : "Os imóveis"} ${soleOwned.join(", ")} ${soleOwned.length === 1 ? "fica" : "ficam"} sem proprietário ativo.`,
+            ]
+          : []),
+      ];
   const inviteStatus = getInviteStatus(owner.userId !== null, latestInvite);
 
   return (
@@ -33,15 +62,19 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
       <PageHeader
         title={owner.name}
         description={isArchived ? "Arquivado: não aparece na lista principal." : "Dados do proprietário."}
-        actions={<ArchiveOwnerButton ownerId={owner.id} isArchived={isArchived} />}
+        actions={
+          <ArchiveToggle
+            isArchived={isArchived}
+            action={setOwnerArchived.bind(null, owner.id, !isArchived)}
+            title={isArchived ? "Reativar este proprietário?" : "Arquivar este proprietário?"}
+            notes={archiveNotes}
+          />
+        }
       />
-      {isArchived && (
-        <Badge variant="secondary" className="-mt-4 mb-6">
-          Arquivado
-        </Badge>
-      )}
+      {owner.archivedAt && <ArchivedBanner archivedAt={owner.archivedAt} />}
 
-      {/* key: depois de salvar, o formulário remonta com os valores normalizados pelo servidor. */}
+      {/* Arquivado é somente leitura (D13); key: depois de salvar, o formulário remonta com os valores do servidor. */}
+      <fieldset disabled={isArchived} className="min-w-0">
       <OwnerForm
         key={owner.updatedAt.toISOString()}
         owner={{
@@ -58,6 +91,7 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
           address: owner.address,
         }}
       />
+      </fieldset>
 
       <section aria-label="Acesso ao portal" className="mt-12 max-w-2xl">
         <OwnerAccessCard
@@ -65,11 +99,12 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
           status={inviteStatus}
           hasEmail={Boolean(owner.email)}
           isArchived={isArchived}
+          canInvite={plan.features.ownerPortal}
         />
       </section>
 
       <section aria-labelledby="owner-properties" className="mt-12 max-w-2xl">
-        <h2 id="owner-properties" className="mb-4 text-xl font-semibold">
+        <h2 id="owner-properties" className="mb-4 scroll-mt-20 text-xl font-semibold">
           Imóveis vinculados
         </h2>
         {ownerProperties.length === 0 ? (
@@ -103,6 +138,25 @@ async function OwnerDetail({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         )}
       </section>
+
+      {isArchived && (
+        <DeletionZone blockers={blockers} description="Para proprietário cadastrado por engano, sem imóveis vinculados.">
+          {blockers.length === 0 && (
+            <TypedConfirmButton
+              label="Excluir definitivamente"
+              title="Excluir este proprietário definitivamente?"
+              items={[
+                "O cadastro do proprietário e os convites dele.",
+                ...(hasPortal ? ["O vínculo com o portal (a conta de login continua existindo)."] : []),
+                "Contratos já gerados não mudam: o PDF guarda os dados da época.",
+              ]}
+              confirmWord="EXCLUIR"
+              action={deleteOwner.bind(null, owner.id)}
+              redirectTo="/painel/proprietarios?arquivados=1"
+            />
+          )}
+        </DeletionZone>
+      )}
     </>
   );
 }

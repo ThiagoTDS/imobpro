@@ -14,6 +14,9 @@ Copie `.env.example` para `.env.local` na raiz do projeto e preencha:
 | `DATABASE_URL` | Botão **Connect** > Transaction pooler (porta 6543). Troque `[YOUR-PASSWORD]` pela senha do banco. |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em desenvolvimento |
 | `RATE_LIMIT_SECRET` | Segredo do limite de envios do formulário público (Spec 13), com pelo menos 32 caracteres. Gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Só servidor. |
+| `RESEND_API_KEY` | Resend > API Keys (Spec 18). Só servidor. Sem ela, as notificações ficam só no painel e os e-mails esperam na fila. |
+| `EMAIL_FROM` | Remetente verificado no Resend, por exemplo `ImobiPro <avisos@seudominio.com.br>`. O domínio precisa de SPF, DKIM e DMARC configurados no Resend. |
+| `CRON_SECRET` | Segredo da rotina diária `/api/cron/diario` (Spec 18), com pelo menos 32 caracteres. A Vercel o envia sozinha quando a variável existe no projeto. Só servidor. |
 
 `SUPABASE_SECRET_KEY` e `DATABASE_URL` só são usadas a partir da Spec 03 e da Spec 05. Sem as duas primeiras variáveis o app não abre, porque o proxy precisa delas em toda página.
 
@@ -70,9 +73,17 @@ Nos dois, o `{{ .RedirectTo }}` já traz `/convite/aceitar?token=...`, por isso 
 
 O serviço de e-mail nativo do Supabase envia poucos e-mails por hora e serve só para testes. Antes do lançamento, configure um SMTP próprio (ex.: Resend) em Authentication > Emails > SMTP Settings.
 
+Com o Resend escolhido (Spec 18), use o SMTP dele: host `smtp.resend.com`, porta `465`, usuário `resend` e, como senha, uma API key do Resend. O remetente é o mesmo domínio de `EMAIL_FROM`. Depois disso, religue **Confirm email** (item 2).
+
+## 5b. E-mails de notificação (Spec 18)
+
+- As notificações são gravadas junto com o evento. O e-mail sai logo depois da resposta e, se falhar, a rotina diária tenta de novo (até 5 vezes; depois de 3 dias a notificação fica só no painel).
+- A rotina diária está em `vercel.json` (09:00 UTC, 06:00 em Brasília). Para testar localmente: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/diario`.
+- Para ver a fila: `select type, email_status, email_attempts, email_error, created_at from notifications order by created_at desc limit 50;`
+
 ## 6. Arquivos SQL
 
-Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md` e `docs/plano-fases-4-6.md`).
+Os arquivos em `supabase/` são executados em ordem no **SQL Editor**, conforme cada spec pede (veja `docs/plano-fases-1-3.md`, `docs/plano-fases-4-6.md` e `docs/plano-fases-7-8.md`).
 
 O `0010_rls_hardening.sql` deixa a API do Supabase (publishable key) só com as leituras do corretor sobre a própria carteira: nenhuma escrita e nenhuma leitura do proprietário por ela. O app não depende dessas permissões, porque tudo passa pelo servidor. Não recrie políticas de escrita nas tabelas.
 

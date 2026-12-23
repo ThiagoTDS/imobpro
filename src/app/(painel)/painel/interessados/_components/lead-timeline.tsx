@@ -16,7 +16,7 @@ export function LeadTimeline({ items }: { items: LeadActivityItem[] }) {
             className={`absolute top-1.5 -left-[1.6rem] size-2.5 rounded-full ${item.kind === "note" ? "bg-highlight" : "bg-primary"}`}
           />
           <p className="text-sm font-medium">{describeLeadActivity(item)}</p>
-          {item.body && <p className="mt-1 rounded-md bg-muted/60 px-3 py-2 text-sm whitespace-pre-line">{item.body}</p>}
+          {item.body && <p className="mt-1 rounded-md bg-muted/60 px-3 py-2 text-sm whitespace-pre-line wrap-anywhere">{item.body}</p>}
           <p className="mt-1 text-xs text-muted-foreground">
             <time dateTime={item.createdAt.toISOString()}>{dateTimeFormat.format(item.createdAt)}</time>
             {", por "}

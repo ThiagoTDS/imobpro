@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -41,6 +41,7 @@ export async function setModalityStatus(propertyId: string, modality: Modality, 
         and(
           eq(properties.id, propertyId),
           eq(properties.brokerId, broker.id),
+          isNull(properties.archivedAt),
           // A modalidade precisa fazer parte da finalidade atual.
           inArray(properties.purpose, PURPOSES_WITH[modality]),
         ),
@@ -60,7 +61,7 @@ export async function setModalityStatus(propertyId: string, modality: Modality, 
   });
 
   if (outcome === "missing") {
-    return { success: false, message: `Este imóvel não está anunciado para ${MODALITY_LABELS[modality].toLowerCase()}.` };
+    return { success: false, message: `Este imóvel está arquivado ou não está anunciado para ${MODALITY_LABELS[modality].toLowerCase()}.` };
   }
 
   revalidateShowcase(broker.id);

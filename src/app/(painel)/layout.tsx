@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { BrokerUserMenu, UserMenuSkeleton } from "@/components/user-menu";
-import { NotificationBell } from "./_components/notification-bell";
+import { NotificationBell } from "@/components/notification-bell";
 import { MobileNav, SidebarNav } from "./_components/painel-nav";
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
@@ -15,7 +15,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
   const bell = (
     <Suspense fallback={null}>
-      <NotificationBell className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />
+      <NotificationBell audience="broker" allHref="/painel/notificacoes" className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />
     </Suspense>
   );
 
@@ -27,7 +27,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           <Logo href="/painel" className="text-primary" />
           <div className="flex items-center gap-1">
             <Suspense fallback={null}>
-              <NotificationBell />
+              <NotificationBell audience="broker" allHref="/painel/notificacoes" />
             </Suspense>
             <MobileNav footer={userMenu} />
           </div>

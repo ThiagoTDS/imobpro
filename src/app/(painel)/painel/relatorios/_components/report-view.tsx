@@ -1,9 +1,10 @@
-import { DownloadIcon, FileSpreadsheetIcon, TriangleAlertIcon } from "lucide-react";
+import Link from "next/link";
+import { DownloadIcon, FileSpreadsheetIcon, LockIcon, TriangleAlertIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCell, REPORT_ROW_LIMIT, type Report } from "../data-access/reports";
 
 /** Tela do relatório: resumo, critérios, exportação e a tabela (rolável no mobile). */
-export function ReportView({ report, exportQuery }: { report: Report; exportQuery: string }) {
+export function ReportView({ report, exportQuery, canExport }: { report: Report; exportQuery: string; canExport: boolean }) {
   const exportHref = (format: "pdf" | "xlsx") => `/painel/relatorios/exportar?${exportQuery}&formato=${format}`;
 
   return (
@@ -12,6 +13,7 @@ export function ReportView({ report, exportQuery }: { report: Report; exportQuer
         <h2 id="report-title" className="text-xl font-semibold">
           {report.title}
         </h2>
+        {canExport ? (
         <div className="flex gap-2">
           {/* Route Handler: link comum, o navegador baixa o arquivo. */}
           <Button asChild variant="outline" size="sm">
@@ -27,6 +29,19 @@ export function ReportView({ report, exportQuery }: { report: Report; exportQuer
             </a>
           </Button>
         </div>
+        ) : (
+          // A rota de exportação também recusa (403): o botão escondido é só conveniência.
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <LockIcon className="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              Exportar em PDF e Excel faz parte do{" "}
+              <Link href="/painel/plano" className="font-medium text-primary hover:underline">
+                plano Profissional
+              </Link>
+              .
+            </span>
+          </p>
+        )}
       </div>
 
       <dl className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

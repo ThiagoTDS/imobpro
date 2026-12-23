@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3Icon, Building2Icon, FileTextIcon, HouseIcon, MenuIcon, UserRoundIcon, UserRoundSearchIcon, UsersIcon } from "lucide-react";
+import { BarChart3Icon, Building2Icon, FileTextIcon, GemIcon, HouseIcon, MenuIcon, UserRoundIcon, UserRoundSearchIcon, UsersIcon } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/painel/contratos", label: "Contratos", icon: FileTextIcon },
   { href: "/painel/relatorios", label: "Relatórios", icon: BarChart3Icon },
   { href: "/painel/perfil", label: "Perfil", icon: UserRoundIcon },
+  { href: "/painel/plano", label: "Plano", icon: GemIcon },
 ];
 
 /** Item ativo depende da URL: fica atrás de Suspense; o fallback é o mesmo menu sem destaque. */

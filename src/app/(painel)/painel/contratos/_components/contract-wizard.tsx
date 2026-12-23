@@ -36,7 +36,7 @@ export type WizardValues = Omit<z.input<typeof saleContractSchema>, "type" | "re
   reviewed: boolean;
 };
 
-type LeadOption = { id: string; name: string; phone: string; email: string | null };
+type LeadOption = { id: string; name: string; phone: string | null; email: string | null };
 
 const STEPS = ["Imóvel e proprietários", "Comprador ou locatário", "Condições", "Revisão"] as const;
 

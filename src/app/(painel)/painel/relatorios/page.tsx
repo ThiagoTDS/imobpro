@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageSkeleton } from "@/components/loading-skeleton";
 import { PageHeader } from "@/components/page-header";
+import { getCurrentPlan } from "@/lib/plan-usage";
 import { cn } from "@/lib/utils";
 import { ReportFilters } from "./_components/report-filters";
 import { ReportView } from "./_components/report-view";
@@ -16,7 +17,7 @@ async function Reports({ searchParams }: { searchParams: Promise<Record<string, 
   const raw = await searchParams;
   const { type: parsedType, params } = parseReportParams(raw);
   const type = parsedType ?? "proprietario";
-  const [report, options] = await Promise.all([getReport(type, params), getReportOptions()]);
+  const [report, options, { plan }] = await Promise.all([getReport(type, params), getReportOptions(), getCurrentPlan()]);
   const exportQuery = new URLSearchParams({ tipo: type, ...Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined)) } as Record<string, string>).toString();
 
   return (
@@ -37,7 +38,7 @@ async function Reports({ searchParams }: { searchParams: Promise<Record<string, 
         ))}
       </nav>
       <ReportFilters key={exportQuery} type={type} params={params} options={options} />
-      <ReportView report={report} exportQuery={exportQuery} />
+      <ReportView report={report} exportQuery={exportQuery} canExport={plan.features.reportExport} />
     </>
   );
 }

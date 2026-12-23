@@ -4,9 +4,11 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { contracts, leads, properties } from "@/db/schema";
+import { contracts, leads, properties, propertyOwners } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { contractSchema, TEMPLATE_VERSION, type ContractInput, type ContractSnapshot } from "@/lib/contracts";
+import { notify } from "@/lib/notify";
+import { getPlanSlotProblem, PlanLimitError, reservePlanSlot } from "@/lib/plan-usage";
 import { includesRent, includesSale } from "@/lib/property-options";
 import { requireBroker } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -37,9 +39,26 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
     return { success: false, message: "A finalidade do imóvel não permite este tipo de contrato." };
   }
   if (data.leadId) {
-    const lead = await db.query.leads.findFirst({ where: and(eq(leads.id, data.leadId), eq(leads.brokerId, broker.id)) });
+    const lead = await db.query.leads.findFirst({
+      where: and(eq(leads.id, data.leadId), eq(leads.brokerId, broker.id), isNull(leads.archivedAt)),
+    });
     if (!lead) return { success: false, message: "Interessado não encontrado." };
   }
+
+  // Antes de gerar e enviar o PDF: não faz trabalho que o limite do plano recusaria.
+  const limitProblem = await getPlanSlotProblem(broker.id, "contractsPerMonth");
+  if (limitProblem) return { success: false, message: limitProblem, code: "plan_limit" };
+
+  // Só guarda ownerId de quem está vinculado ao imóvel: o cliente não liga o contrato a outro cadastro.
+  const linkedOwnerIds = new Set(
+    (
+      await db
+        .select({ ownerId: propertyOwners.ownerId })
+        .from(propertyOwners)
+        .where(and(eq(propertyOwners.propertyId, property.id), eq(propertyOwners.brokerId, broker.id)))
+    ).map((row) => row.ownerId),
+  );
+  data.owners = data.owners.map(({ ownerId, ...owner }) => (ownerId && linkedOwnerIds.has(ownerId) ? { ownerId, ...owner } : owner));
 
   const { reviewed: _reviewed, leadId, propertyId, ...printed } = data;
   const snapshot: ContractSnapshot = {
@@ -63,6 +82,7 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
 
   try {
     await db.transaction(async (tx) => {
+      await reservePlanSlot(tx, broker.id, "contractsPerMonth");
       await tx.insert(contracts).values({
         id,
         brokerId: broker.id,
@@ -78,14 +98,23 @@ export async function generateContract(input: ContractInput): Promise<ActionResu
         createdByName: broker.fullName,
       });
       await recordHistory(tx, broker, propertyId, [{ event: "contract_generated", newValue: { contractId: id, type: data.type } }]);
+      await notify(tx, [
+        {
+          recipientId: broker.id,
+          type: "contract_generated",
+          title: `Contrato de ${data.type === "sale" ? "compra e venda" : "locação"} gerado: ${property.code}`,
+          link: `/painel/contratos/${id}`,
+          dedupeKey: `contract_generated:${id}`,
+        },
+      ]);
     });
   } catch (error) {
-    console.error("generateContract insert", error instanceof Error ? error.message : error);
     const removed = await storage.remove([storagePath]);
     if (removed.error) console.error("generateContract cleanup", storagePath, removed.error.message);
+    if (error instanceof PlanLimitError) return { success: false, message: error.message, code: "plan_limit" };
+    console.error("generateContract insert", error instanceof Error ? error.message : error);
     return { success: false, message: "Não foi possível registrar o contrato. Tente de novo." };
   }
 
-  // Spec 18: notificação "contrato gerado" entra aqui.
   return { success: true, message: "Contrato gerado.", id };
 }

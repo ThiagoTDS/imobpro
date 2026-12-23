@@ -118,7 +118,7 @@ async function PortalPropertyDetail({ params }: { params: Promise<{ id: string }
           <h2 id="portal-description" className="mb-2 text-lg font-semibold">
             Descrição
           </h2>
-          <p className="whitespace-pre-line text-muted-foreground">{property.description}</p>
+          <p className="whitespace-pre-line wrap-anywhere text-muted-foreground">{property.description}</p>
         </section>
       )}
     </>

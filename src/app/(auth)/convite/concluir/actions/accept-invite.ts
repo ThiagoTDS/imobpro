@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db, getUniqueViolation } from "@/db";
 import { ownerInvites, owners } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
+import { notify } from "@/lib/notify";
 import { requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { translateAuthError } from "../../../auth-errors";
@@ -66,10 +67,20 @@ export async function acceptInvite(input: AcceptInviteInput): Promise<ActionResu
             or(isNull(owners.userId), eq(owners.userId, user.id)),
           ),
         )
-        .returning({ id: owners.id });
+        .returning({ id: owners.id, name: owners.name });
 
       // Aceite simultâneo, convite cancelado no meio ou cadastro já ligado a outra conta.
       if (accepted.length === 0 || linked.length === 0) throw new InviteUnavailableError();
+
+      await notify(tx, [
+        {
+          recipientId: invite.brokerId,
+          type: "invite_accepted",
+          title: `${linked[0].name.slice(0, 120)} aceitou o convite e acessou o portal`,
+          link: `/painel/proprietarios/${invite.ownerId}`,
+          dedupeKey: `invite_accepted:${invite.id}`,
+        },
+      ]);
     });
   } catch (error) {
     if (error instanceof InviteUnavailableError) {

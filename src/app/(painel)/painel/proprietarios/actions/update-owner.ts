@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, getUniqueViolation } from "@/db";
@@ -9,7 +9,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { requireBroker } from "@/lib/session";
 import { DUPLICATE_DOCUMENT_ERROR, ownerIdSchema, ownerSchema, toOwnerRow, type OwnerInput } from "../schema";
 
-const NOT_FOUND: ActionResult = { success: false, message: "Proprietário não encontrado." };
+const NOT_FOUND: ActionResult = { success: false, message: "Proprietário não encontrado ou arquivado. Reative o proprietário para editar." };
 
 export async function updateOwner(id: string, input: OwnerInput): Promise<ActionResult> {
   const { broker } = await requireBroker();
@@ -25,7 +25,7 @@ export async function updateOwner(id: string, input: OwnerInput): Promise<Action
     const updated = await db
       .update(owners)
       .set(toOwnerRow(validation.data))
-      .where(and(eq(owners.id, id), eq(owners.brokerId, broker.id)))
+      .where(and(eq(owners.id, id), eq(owners.brokerId, broker.id), isNull(owners.archivedAt)))
       .returning({ id: owners.id });
 
     if (updated.length === 0) return NOT_FOUND;

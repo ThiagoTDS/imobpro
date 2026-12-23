@@ -24,3 +24,9 @@ export function getUniqueViolation(error: unknown): string | null {
   };
   return pgError?.code === "23505" ? (pgError.constraint_name ?? "") : null;
 }
+
+/** Exclusão barrada pelo banco: FK restrict (23503) ou checagem das funções de exclusão (23001). */
+export function isDeletionBlocked(error: unknown): boolean {
+  const pgError = (error instanceof Error && error.cause ? error.cause : error) as { code?: string };
+  return pgError?.code === "23503" || pgError?.code === "23001";
+}

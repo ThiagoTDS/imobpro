@@ -187,7 +187,7 @@ export const leads = pgTable("leads", {
   brokerId: uuid("broker_id").notNull(),
   name: text("name").notNull(),
   /** Só dígitos, com DDD. */
-  phone: text("phone").notNull(),
+  phone: text("phone"), // nulo só em interessado anonimizado (0017)
   email: text("email"),
   status: leadStatusEnum("status").notNull().default("new"),
   source: leadSourceEnum("source").notNull(),
@@ -254,6 +254,9 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "subscription_expiring",
 ]);
 
+/** supabase/0015_notification_delivery.sql */
+export const emailStatusEnum = pgEnum("email_status", ["skipped", "pending", "sending", "sent", "failed"]);
+
 export const notifications = pgTable("notifications", {
   id: uuid("id").primaryKey().defaultRandom(),
   recipientId: uuid("recipient_id").notNull(),
@@ -264,7 +267,27 @@ export const notifications = pgTable("notifications", {
   dedupeKey: text("dedupe_key").unique(),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Entrega por e-mail (0015). */
+  emailStatus: emailStatusEnum("email_status").notNull().default("skipped"),
+  emailAttempts: smallint("email_attempts").notNull().default(0),
+  emailSentAt: timestamp("email_sent_at", { withTimezone: true }),
+  emailError: text("email_error"),
+  emailClaimedAt: timestamp("email_claimed_at", { withTimezone: true }),
 });
+
+export type NotificationType = (typeof notificationTypeEnum.enumValues)[number];
+
+/** supabase/0015_notification_delivery.sql: sem linha, vale o padrão de src/lib/notification-types.ts. */
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    userId: uuid("user_id").notNull(),
+    type: notificationTypeEnum("type").notNull(),
+    emailEnabled: boolean("email_enabled").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.type] })],
+);
 
 /** supabase/0014_contracts.sql: imutável (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
 export const contractTypeEnum = pgEnum("contract_type", ["sale", "rent"]);
@@ -288,3 +311,50 @@ export const contracts = pgTable("contracts", {
 });
 
 export type Contract = typeof contracts.$inferSelect;
+
+/** supabase/0016_plans_subscriptions.sql. Sem linha = plano gratuito. */
+export const subscriptionStatusEnum = pgEnum("subscription_status", ["pending", "active", "past_due", "canceled"]);
+
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  brokerId: uuid("broker_id").notNull().unique(),
+  planCode: text("plan_code").notNull(),
+  status: subscriptionStatusEnum("status").notNull(),
+  provider: text("provider").notNull(),
+  providerCustomerId: text("provider_customer_id"),
+  providerSubscriptionId: text("provider_subscription_id").unique(),
+  currentPeriodStart: timestamp("current_period_start", { withTimezone: true }),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  canceledAt: timestamp("canceled_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export type Subscription = typeof subscriptions.$inferSelect;
+
+/** Histórico de cobranças: só inclusão (trigger bloqueia UPDATE/DELETE/TRUNCATE). */
+export const billingEvents = pgTable("billing_events", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  brokerId: uuid("broker_id").notNull(),
+  provider: text("provider").notNull(),
+  providerEventId: text("provider_event_id").notNull().unique(),
+  type: text("type").notNull(),
+  amountCents: integer("amount_cents"),
+  currency: char("currency", { length: 3 }),
+  status: text("status"),
+  periodEnd: timestamp("period_end", { withTimezone: true }),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Spec 20: registro de exclusões e anonimizações, sem dados pessoais (0017). Somente inclusão. */
+export const deletionLog = pgTable("deletion_log", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  brokerId: uuid("broker_id").notNull(),
+  entity: text("entity").$type<"property" | "owner" | "lead">().notNull(),
+  entityId: uuid("entity_id").notNull(),
+  label: text("label").notNull(),
+  reason: text("reason").$type<"user_request" | "lgpd_request">().notNull(),
+  deletedBy: uuid("deleted_by").notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull().defaultNow(),
+});

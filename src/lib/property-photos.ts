@@ -5,8 +5,7 @@
 
 export const PHOTO_BUCKET = "property-photos";
 
-// shortcut: limites fixos enquanto não há planos; na Spec 19 passam a vir do plano do corretor.
-export const MAX_PHOTOS_PER_PROPERTY = 20;
+// A quantidade de fotos por imóvel vem do plano (src/lib/plans.ts, Spec 19).
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 export const PHOTO_TYPES = {

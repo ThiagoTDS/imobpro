@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, getUniqueViolation } from "@/db";
@@ -20,7 +20,7 @@ export async function linkOwner(propertyId: string, ownerId: string): Promise<Ac
   // Conferência explícita para mensagens claras; as FKs compostas de 0006 garantem o mesmo no banco.
   const [property, owner] = await Promise.all([
     db.query.properties.findFirst({
-      where: and(eq(properties.id, propertyId), eq(properties.brokerId, broker.id)),
+      where: and(eq(properties.id, propertyId), eq(properties.brokerId, broker.id), isNull(properties.archivedAt)),
       columns: { id: true },
     }),
     db.query.owners.findFirst({
@@ -61,6 +61,11 @@ export async function unlinkOwner(propertyId: string, ownerId: string): Promise<
           eq(propertyOwners.propertyId, propertyId),
           eq(propertyOwners.ownerId, ownerId),
           eq(propertyOwners.brokerId, broker.id),
+          // Imóvel arquivado é somente leitura (D13).
+          inArray(
+            propertyOwners.propertyId,
+            tx.select({ id: properties.id }).from(properties).where(and(eq(properties.id, propertyId), isNull(properties.archivedAt))),
+          ),
         ),
       )
       .returning({ ownerId: propertyOwners.ownerId });
@@ -73,7 +78,7 @@ export async function unlinkOwner(propertyId: string, ownerId: string): Promise<
     return true;
   });
 
-  if (!removed) return { success: false, message: "Este vínculo não existe mais." };
+  if (!removed) return { success: false, message: "Este vínculo não existe mais ou o imóvel está arquivado." };
 
   refresh();
   return { success: true, message: "Vínculo removido." };
