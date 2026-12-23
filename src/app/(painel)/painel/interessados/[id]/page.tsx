@@ -71,7 +71,7 @@ async function LeadDetail({ params }: { params: Promise<{ id: string }> }) {
       />
       {lead.archivedAt && <ArchivedBanner archivedAt={lead.archivedAt} />}
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="space-y-10">
           <section aria-labelledby="lead-status">
             <h2 id="lead-status" className="mb-3 text-xl font-semibold">

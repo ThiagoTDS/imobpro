@@ -61,7 +61,7 @@ export function OwnerAccessCard({ ownerId, status, hasEmail, isArchived, canInvi
     <div className="rounded-lg border bg-card p-5">
       <div className="mb-2 flex items-center gap-2">
         <ShieldCheckIcon className="size-5 text-primary" aria-hidden="true" />
-        <h3 className="font-semibold">Portal do proprietário</h3>
+        <h2 className="font-semibold">Portal do proprietário</h2>
         {badge}
       </div>
       <p className="text-sm text-muted-foreground">{description}</p>
