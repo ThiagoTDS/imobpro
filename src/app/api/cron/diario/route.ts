@@ -2,7 +2,11 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { and, isNotNull, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
+import { resetDemo } from "@/lib/demo";
 import { deliverPendingEmails } from "@/lib/notify";
+
+// A restauração da demonstração gera e envia imagens: folga além do padrão.
+export const maxDuration = 60;
 
 /*
  * Rotina diária (Vercel Cron, vercel.json). Endpoint público: só roda com o CRON_SECRET,
@@ -42,6 +46,13 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("cron limpeza de notificações", error instanceof Error ? error.message : error);
     report.oldNotificationsRemoved = "erro";
+  }
+
+  try {
+    report.demo = await resetDemo();
+  } catch (error) {
+    console.error("cron demo", error instanceof Error ? error.message : error);
+    report.demo = "erro";
   }
 
   return Response.json(report, { headers: { "Cache-Control": "no-store" } });

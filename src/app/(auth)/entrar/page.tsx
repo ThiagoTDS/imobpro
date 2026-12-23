@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DemoAccess } from "@/components/demo-access";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SignInForm } from "./_components/sign-in-form";
 
@@ -15,6 +16,7 @@ export default function EntrarPage() {
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <SignInForm />
       </Suspense>
+      <DemoAccess className="mt-6" />
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Ainda não tem conta?{" "}
         <Link href="/cadastro" className="font-medium text-primary underline-offset-4 hover:underline">

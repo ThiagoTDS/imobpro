@@ -49,6 +49,11 @@ export function SignInForm() {
             O link é inválido ou expirou. Entre com sua senha ou peça um novo link.
           </p>
         )}
+        {searchParams.get("erro") === "demo" && (
+          <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            Não foi possível entrar na demonstração agora. Tente de novo em alguns minutos.
+          </p>
+        )}
         <FormInput control={form.control} name="email" label="E-mail" type="email" autoComplete="email" />
         <FormInput
           control={form.control}
